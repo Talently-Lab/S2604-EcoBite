@@ -21,12 +21,13 @@ app/            Solo rutas de Next.js. Cada page.tsx / layout.tsx re-exporta des
 modules/        Un módulo por dominio de negocio.
   auth/         Login, registro y usuario actual.
   restaurant/   Exploración de restaurantes y portal del restaurante.
-  orders/       Pedidos.
+  orders/       Pedidos (incluye la gestión de pedidos del restaurante).
   landing/      Página de inicio.
 shared/         Código reutilizable entre módulos.
   config/       Rutas de la app (routes.ts) y variables de entorno (env.ts).
-  layout/       Header, footer y layout del sitio.
-  ui/           Componentes de UI genéricos (botones, inputs, logo, íconos).
+  layout/       Header, footer, layout del sitio y shell de los dashboards.
+  lib/          Helpers genéricos (formato de números, store mock temporal).
+  ui/           Componentes de UI genéricos (botones, inputs, logo, íconos, piezas de dashboard).
 ```
 
 Cada módulo sigue la misma estructura interna (solo las carpetas que necesite):

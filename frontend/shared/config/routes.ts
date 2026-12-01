@@ -9,6 +9,14 @@ export const routes = {
   register: "/register",
 } as const;
 
+/** Sections of the restaurant dashboard (nested under the restaurant portal). */
+export const restaurantDashboardRoutes = {
+  orders: `${routes.restaurantPortal}/orders`,
+  dishes: `${routes.restaurantPortal}/dishes`,
+  materials: `${routes.restaurantPortal}/materials`,
+  customers: `${routes.restaurantPortal}/customers`,
+} as const;
+
 /** Landing section anchors (prefixed with "/" so they work from any page). */
 export const landingSections = {
   restaurants: { id: "restaurantes", href: "/#restaurantes", label: "Restaurantes" },
