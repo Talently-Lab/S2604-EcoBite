@@ -140,3 +140,117 @@ export function IconClose(props: IconProps) {
     </Base>
   );
 }
+
+/* ===== Dashboard ===== */
+
+/** Order ticket with a folded corner. */
+export function IconReceipt(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 3.5h9l3 3V20l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2L6 20z" />
+      <path d="M9 9h6M9 12.5h6M9 16h3.5" />
+    </Base>
+  );
+}
+
+/** Covered dish. */
+export function IconDish(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 16.5a8 8 0 0 1 16 0" />
+      <path d="M2.5 16.5h19M12 6.5V8.5M10.5 6.5h3" />
+      <path d="M8 13c.6-1.2 1.6-2 2.8-2.4" />
+    </Base>
+  );
+}
+
+/** Recycling loop with a leaf tip. */
+export function IconRecycle(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M7.5 9.5 10 5.2c.9-1.5 3.1-1.5 4 0l1.6 2.8" />
+      <path d="M17.8 11.5 20 15.3c.9 1.5-.2 3.4-2 3.4h-3.5" />
+      <path d="M10.5 18.7H6c-1.8 0-2.9-1.9-2-3.4l1.6-2.8" />
+      <path d="m13.5 8.2 2.2-.2.3-2.2M12.8 21l-2.3-2.3 2.3-2.2M4.3 11.2l1.3 1.3 2-1" />
+    </Base>
+  );
+}
+
+/** Two people. */
+export function IconUsers(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+      <path d="M15.5 5.6a3 3 0 0 1 0 5.8M17 14.7c1.9.6 3.1 2.2 3.5 4.8" />
+    </Base>
+  );
+}
+
+export function IconSearch(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.4-4.4" />
+    </Base>
+  );
+}
+
+export function IconPlus(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Base>
+  );
+}
+
+export function IconEdit(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14.5 5.5 18.5 9.5M4.5 19.5l1-4.5L16 4.5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9 18.5z" />
+    </Base>
+  );
+}
+
+export function IconTrash(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" />
+    </Base>
+  );
+}
+
+export function IconEye(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </Base>
+  );
+}
+
+export function IconLogout(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14 4.5H6.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" />
+    </Base>
+  );
+}
+
+export function IconAlert(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 4 21 19.5H3z" />
+      <path d="M12 10v4M12 17h.01" />
+    </Base>
+  );
+}
+
+export function IconBox(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z" />
+      <path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9" />
+    </Base>
+  );
+}
