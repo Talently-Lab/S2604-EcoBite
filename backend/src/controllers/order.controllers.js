@@ -3,51 +3,52 @@ import { crearPedidoService } from "../services/order.service.js";
 import { obtenerDetallePedido, actualizarEstadoPedido, obtenerPedidosPorRestaurante } from "../repositories/order.repository.js";
 import { getRestaurantByUserId } from "../repositories/restaurant.repository.js";
 
+
+
 export async function createOrderController(req, res) {
   try {
     const {
-      restaurante_id,
       direccion_entrega,
       tipo_transporte,
-      productos,
+      pedidos,
     } = req.body;
 
-    const pedido = await crearPedidoService({
+    const resultado = await crearPedidoService({
       usuarioId: req.user.id,
-      restauranteId: restaurante_id,
       direccionEntrega: direccion_entrega,
       tipoTransporte: tipo_transporte,
-      productos,
+      pedidos,
     });
 
     return res.status(201).json({
-      message: "Pedido creado correctamente",
-      pedido,
+      message: "Compra creada correctamente",
+      compra: resultado.compra,
     });
   } catch (error) {
-    console.error("Error al crear el pedido:", error);
+    console.error("Error al crear la compra:", error);
 
-    const clientErrors = [
-      "ID de restaurante inválido",
-      "La dirección de entrega es obligatoria",
-      "El pedido debe contener al menos un producto",
-      "Cada producto debe tener un ID válido y una cantidad entera positiva",
-      "El restaurante no existe o no está activo",
-      "No se pudo encontrar la dirección de entrega",
-      "No existe un factor activo para ese transporte",
-      "Uno o más productos no existen",
-    ];
+    const mensaje = error.message;
 
-    const status = clientErrors.includes(error.message) ||
-      error.message.startsWith("Todos los productos") ||
-      error.message.startsWith("El producto ")
-      ? 400
-      : 500;
+    const esErrorCliente =
+      mensaje === "La dirección de entrega es obligatoria" ||
+      mensaje === "Debes agregar al menos un pedido" ||
+      mensaje === "El tipo de transporte es obligatorio" ||
+      mensaje === "Uno o más restaurantes tienen un ID inválido" ||
+      mensaje === "Uno o más productos tienen un ID inválido" ||
+      mensaje === "Una o más cantidades son inválidas" ||
+      mensaje === "No se pudo calcular el impacto ambiental" ||
+      mensaje === "No se pudo encontrar la dirección de entrega" ||
+      mensaje === "No existe un factor activo para ese transporte" ||
+      mensaje.startsWith("Debes agregar productos al restaurante") ||
+      mensaje.startsWith("El restaurante ") ||
+      mensaje.startsWith("Todos los productos") ||
+      mensaje.startsWith("El producto ") ||
+      mensaje === "Uno o más productos no existen";
 
-    return res.status(status).json({
-      message: status === 400
-        ? error.message
-        : "Error al crear el pedido",
+    return res.status(esErrorCliente ? 400 : 500).json({
+      message: esErrorCliente
+        ? mensaje
+        : "Error al crear la compra",
     });
   }
 }

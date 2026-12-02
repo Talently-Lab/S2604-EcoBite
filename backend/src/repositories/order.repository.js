@@ -1,197 +1,314 @@
 
 import db from "../config/db.js";
 
-export async function crearPedido({
+
+export async function crearPedidos({
   usuarioId,
-  restauranteId,
   direccionEntrega,
-  productos,
-  impactoCO2,
+  pedidos,
 }) {
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
 
-  
-    const ids = [...new Set(productos.map((p) => p.producto_id))];
-    const placeholders = ids.map(() => "?").join(",");
+    const pedidosCreados = [];
 
-    const [productosDB] = await connection.query(
-      `SELECT
-         p.id,
-         p.restaurante_id,
-         p.nombre,
-         p.precio,
-         p.activo,
-         p.tipo_envase_id,
-         te.nombre AS tipo_envase
-       FROM productos p
-       INNER JOIN tipos_envase te
-         ON te.id = p.tipo_envase_id
-       WHERE p.id IN (${placeholders})
-       FOR UPDATE`,
-      ids
-    );
+    let grupoPedidoId = null;
+    let totalCompra = 0;
+    let distanciaTotalKm = 0;
+    let co2TotalAhorradoKg = 0;
 
-    if (productosDB.length !== ids.length) {
-      throw new Error("Uno o más productos no existen");
-    }
+    for (const pedido of pedidos) {
+      const {
+       restauranteId,
+  restauranteNombre,
+  productos,
+  impactoCO2,
+      } = pedido;
 
-    const productosMap = new Map(
-      productosDB.map((p) => [Number(p.id), p])
-    );
+      // 1. Obtener los productos desde la base de datos.
+      const ids = [
+        ...new Set(productos.map((p) => p.producto_id)),
+      ];
 
-    let total = 0;
-    const detalles = [];
-    const envasesPorTipo = new Map();
+      const placeholders = ids.map(() => "?").join(",");
 
-    for (const item of productos) {
-      const producto = productosMap.get(item.producto_id);
-
-      if (
-        !producto ||
-        Number(producto.restaurante_id) !== Number(restauranteId)
-      ) {
-        throw new Error(
-          "Todos los productos deben pertenecer al restaurante seleccionado"
-        );
-      }
-
-      if (!producto.activo) {
-        throw new Error(
-          `El producto ${producto.nombre} no está disponible`
-        );
-      }
-
-      const precio = Number(producto.precio);
-      const subtotal = Number(
-        (precio * item.cantidad).toFixed(2)
+      const [productosDB] = await connection.query(
+        `SELECT
+          p.id,
+          p.restaurante_id,
+          p.nombre,
+          p.precio,
+          p.activo,
+          p.tipo_envase_id,
+          te.nombre AS tipo_envase
+        FROM productos p
+        LEFT JOIN tipos_envase te
+          ON te.id = p.tipo_envase_id
+        WHERE p.id IN (${placeholders})
+        FOR UPDATE`,
+        ids
       );
 
-      total += subtotal;
+      if (productosDB.length !== ids.length) {
+        throw new Error("Uno o más productos no existen");
+      }
 
-      detalles.push({
-        producto_id: producto.id,
-        cantidad: item.cantidad,
-        precio_unitario: precio,
-        subtotal,
-      });
+      const productosMap = new Map(
+        productosDB.map((p) => [Number(p.id), p])
+      );
 
-      const tipoEnvaseId = Number(producto.tipo_envase_id);
+      let totalPedido = 0;
 
-      if (!envasesPorTipo.has(tipoEnvaseId)) {
-        envasesPorTipo.set(tipoEnvaseId, {
-          tipo_envase_id: tipoEnvaseId,
-          tipo_envase: producto.tipo_envase,
-          cantidad_envases: 0,
-          plasticos_evitados_unidades: 0,
+      const detalles = [];
+      const envasesPorTipo = new Map();
+
+      // 2. Validar productos y calcular importes.
+      for (const item of productos) {
+        const producto = productosMap.get(
+          Number(item.producto_id)
+        );
+
+        if (
+          !producto ||
+          Number(producto.restaurante_id) !==
+            Number(restauranteId)
+        ) {
+          throw new Error(
+            "Todos los productos deben pertenecer al restaurante seleccionado"
+          );
+        }
+
+        if (!producto.activo) {
+          throw new Error(
+            `El producto ${producto.nombre} no está disponible`
+          );
+        }
+
+        const precio = Number(producto.precio);
+
+        const subtotal = Number(
+          (precio * item.cantidad).toFixed(2)
+        );
+
+        totalPedido += subtotal;
+
+        detalles.push({
+          producto_id: Number(producto.id),
+          nombre: producto.nombre,
+          cantidad: item.cantidad,
+          precio_unitario: precio,
+          subtotal,
         });
+
+        // 3. Agrupar envases.
+        // Los productos sin tipo_envase_id no generan envases.
+        if (producto.tipo_envase_id != null) {
+          const tipoEnvaseId = Number(
+            producto.tipo_envase_id
+          );
+
+          if (!envasesPorTipo.has(tipoEnvaseId)) {
+            envasesPorTipo.set(tipoEnvaseId, {
+              tipo_envase_id: tipoEnvaseId,
+              tipo_envase: producto.tipo_envase,
+              cantidad_envases: 0,
+              plasticos_evitados_unidades: 0,
+            });
+          }
+
+          const envase = envasesPorTipo.get(tipoEnvaseId);
+
+          envase.cantidad_envases += item.cantidad;
+          envase.plasticos_evitados_unidades += item.cantidad;
+        }
       }
 
-      const envase = envasesPorTipo.get(tipoEnvaseId);
+      totalPedido = Number(totalPedido.toFixed(2));
 
-      
-      envase.cantidad_envases += item.cantidad;
-      envase.plasticos_evitados_unidades += item.cantidad;
-    }
+      const envases = [...envasesPorTipo.values()];
 
-    total = Number(total.toFixed(2));
+      const cantidadTotalEnvases = envases.reduce(
+        (total, envase) =>
+          total + envase.cantidad_envases,
+        0
+      );
 
-    const cantidadTotal = [...envasesPorTipo.values()].reduce(
-      (suma, envase) => suma + envase.cantidad_envases,
-      0
-    );
+      // 4. Crear el pedido.
+      const [pedidoResult] = await connection.query(
+        `INSERT INTO pedidos
+          (
+            usuario_id,
+            restaurante_id,
+            direccion_entrega,
+            estado_pedido,
+            total_pedido,
+            grupo_pedido_id
+          )
+          VALUES (?, ?, ?, 'pendiente', ?, ?)`,
+        [
+          usuarioId,
+          restauranteId,
+          direccionEntrega,
+          totalPedido,
+          grupoPedidoId,
+        ]
+      );
 
-   
-    const [pedidoResult] = await connection.query(
-      `INSERT INTO pedidos
-       (usuario_id, restaurante_id, direccion_entrega,
-        estado_pedido, total_pedido)
-       VALUES (?, ?, ?, 'pendiente', ?)`,
-      [usuarioId, restauranteId, direccionEntrega, total]
-    );
+      const pedidoId = Number(pedidoResult.insertId);
 
-    const pedidoId = pedidoResult.insertId;
+      // El primer pedido determina el ID del grupo.
+      if (grupoPedidoId === null) {
+        grupoPedidoId = pedidoId;
 
-  
-    for (const detalle of detalles) {
+        await connection.query(
+          `UPDATE pedidos
+           SET grupo_pedido_id = ?
+           WHERE id = ?`,
+          [grupoPedidoId, pedidoId]
+        );
+      }
+
+      // 5. Guardar los detalles del pedido.
+      for (const detalle of detalles) {
+        await connection.query(
+          `INSERT INTO detalle_pedidos
+            (
+              pedido_id,
+              producto_id,
+              cantidad,
+              precio_unitario,
+              subtotal
+            )
+            VALUES (?, ?, ?, ?, ?)`,
+          [
+            pedidoId,
+            detalle.producto_id,
+            detalle.cantidad,
+            detalle.precio_unitario,
+            detalle.subtotal,
+          ]
+        );
+      }
+
+      // 6. Guardar la entrega y su impacto ambiental.
       await connection.query(
-        `INSERT INTO detalle_pedidos
-         (pedido_id, producto_id, cantidad, precio_unitario, subtotal)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO entregas
+          (
+            pedido_id,
+            restaurant_latitude,
+            restaurant_longitude,
+            usuario_latitude,
+            usuario_longitude,
+            distancia_km,
+            co2_ahorrado_kg,
+            factor_co2_id
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           pedidoId,
-          detalle.producto_id,
-          detalle.cantidad,
-          detalle.precio_unitario,
-          detalle.subtotal,
+          impactoCO2.restaurant_latitude,
+          impactoCO2.restaurant_longitude,
+          impactoCO2.usuario_latitude,
+          impactoCO2.usuario_longitude,
+          impactoCO2.distancia_km,
+          impactoCO2.co2_ahorrado_kg,
+          impactoCO2.factor_co2_id,
         ]
+      );
+
+      // 7. Guardar los envases.
+      for (const envase of envases) {
+        await connection.query(
+          `INSERT INTO envases
+            (
+              pedido_id,
+              tipo_envase_id,
+              cantidad_envases,
+              plasticos_evitados_unidades
+            )
+            VALUES (?, ?, ?, ?)`,
+          [
+            pedidoId,
+            envase.tipo_envase_id,
+            envase.cantidad_envases,
+            envase.plasticos_evitados_unidades,
+          ]
+        );
+      }
+
+      // 8. Preparar la respuesta de este restaurante.
+      const pedidoCreado = {
+        id: pedidoId,
+        grupo_pedido_id: grupoPedidoId,
+        restaurante_id: Number(restauranteId),
+        restaurante_nombre: restauranteNombre,
+        direccion_entrega: direccionEntrega,
+        estado_pedido: "pendiente",
+        total_pedido: totalPedido,
+
+        productos: detalles,
+
+        entrega: {
+          distancia_km: Number(
+            impactoCO2.distancia_km
+          ),
+          co2_ahorrado_kg: Number(
+            impactoCO2.co2_ahorrado_kg
+          ),
+        },
+
+        envases,
+        cantidad_total_envases: cantidadTotalEnvases,
+        plasticos_evitados_unidades: cantidadTotalEnvases,
+      };
+
+      pedidosCreados.push(pedidoCreado);
+
+      totalCompra += totalPedido;
+      distanciaTotalKm += Number(
+        impactoCO2.distancia_km
+      );
+      co2TotalAhorradoKg += Number(
+        impactoCO2.co2_ahorrado_kg
       );
     }
 
-
-    await connection.query(
-      `INSERT INTO entregas
-       (pedido_id, restaurant_latitude, restaurant_longitude,
-        usuario_latitude, usuario_longitude, distancia_km,
-        co2_ahorrado_kg, factor_co2_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        pedidoId,
-        impactoCO2.restaurant_latitude,
-        impactoCO2.restaurant_longitude,
-        impactoCO2.usuario_latitude,
-        impactoCO2.usuario_longitude,
-        impactoCO2.distancia_km,
-        impactoCO2.co2_ahorrado_kg,
-        impactoCO2.factor_co2_id,
-      ]
-    );
-
-
-    for (const envase of envasesPorTipo.values()) {
-      await connection.query(
-        `INSERT INTO envases
-         (pedido_id, tipo_envase_id, cantidad_envases,
-          plasticos_evitados_unidades)
-         VALUES (?, ?, ?, ?)`,
-        [
-          pedidoId,
-          envase.tipo_envase_id,
-          envase.cantidad_envases,
-          envase.plasticos_evitados_unidades,
-        ]
-      );
-    }
-
+    // 9. Confirmar toda la compra.
     await connection.commit();
 
     return {
-      id: pedidoId,
-      restaurante_id: restauranteId,
-      direccion_entrega: direccionEntrega,
-      estado_pedido: "pendiente",
-      total_pedido: total,
-      productos: detalles,
-      entrega: impactoCO2,
-      envases: [...envasesPorTipo.values()],
-      cantidad_total_envases: cantidadTotal,
-      plasticos_evitados_unidades: cantidadTotal,
+      compra: {
+        grupo_pedido_id: grupoPedidoId,
+        cantidad_pedidos: pedidosCreados.length,
+        total_compra: Number(totalCompra.toFixed(2)),
+        distancia_total_km: Number(
+          distanciaTotalKm.toFixed(2)
+        ),
+        co2_total_ahorrado_kg: Number(
+          co2TotalAhorradoKg.toFixed(5)
+        ),
+        pedidos: pedidosCreados,
+      },
     };
+
   } catch (error) {
     await connection.rollback();
     throw error;
+
   } finally {
     connection.release();
   }
 }
+
 
 export async function obtenerPedidosPorUsuario(usuarioId) {
   // 1. Obtener pedidos, productos y entregas.
   const [filas] = await db.query(
     `SELECT
        p.id AS pedido_id,
+       p.grupo_pedido_id,
        p.restaurante_id,
        r.nombre AS restaurante_nombre,
        p.direccion_entrega,
@@ -231,6 +348,7 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
       pedidosMap.set(fila.pedido_id, {
         id: fila.pedido_id,
         restaurante_id: fila.restaurante_id,
+        grupo_pedido_id: fila.grupo_pedido_id,
         restaurante_nombre: fila.restaurante_nombre,
         direccion_entrega: fila.direccion_entrega,
         estado_pedido: fila.estado_pedido,

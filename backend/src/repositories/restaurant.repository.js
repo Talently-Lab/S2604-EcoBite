@@ -10,6 +10,8 @@ const DIAS_SEMANA = [
   "Domingo",
 ];
 // crear restaurante
+
+// Crear restaurante
 export async function createRestaurant({
   usuario_id,
   nombre,
@@ -24,9 +26,10 @@ export async function createRestaurant({
        nombre,
        direccion,
        latitud,
-       longitud
+       longitud,
+       activo
      )
-     VALUES (?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, FALSE)`,
     [usuario_id, nombre, direccion, latitud, longitud]
   );
 
@@ -37,6 +40,7 @@ export async function createRestaurant({
 
   return rows[0];
 }
+
 //obtener todos los restaurantes activos y sus horarios 
 export async function getRestaurants() {
   // 1. Obtener restaurantes activos y calcular el CO2 total ahorrado
@@ -132,12 +136,11 @@ export async function getRestaurantById(id) {
   return rows[0];
 }
 
-// Obtener el restaurante asociado al usuario autenticado
-// Obtener el restaurante asociado al usuario autenticado y su CO2 ahorrado
 export async function getRestaurantByUserId(userId) {
   const [rows] = await db.query(
     `SELECT
       r.*,
+
       COALESCE(
         SUM(
           CASE
@@ -146,12 +149,38 @@ export async function getRestaurantByUserId(userId) {
             ELSE 0
           END
         ), 0
-      ) AS co2_total_ahorrado
+      ) AS co2_total_ahorrado,
+
+      (
+        SELECT COALESCE(SUM(e2.cantidad_envases), 0)
+        FROM pedidos p2
+        INNER JOIN envases e2 ON e2.pedido_id = p2.id
+        WHERE p2.restaurante_id = r.id
+          AND p2.estado_pedido = 'entregado'
+          AND e2.tipo_envase_id = 1
+      ) AS envases_biodegradables_entregados,
+
+      (
+        SELECT COALESCE(SUM(e2.cantidad_envases), 0)
+        FROM pedidos p2
+        INNER JOIN envases e2 ON e2.pedido_id = p2.id
+        WHERE p2.restaurante_id = r.id
+          AND p2.estado_pedido = 'entregado'
+          AND e2.tipo_envase_id = 2
+      ) AS envases_compostables_entregados,
+
+      (
+        SELECT COALESCE(SUM(e2.cantidad_envases), 0)
+        FROM pedidos p2
+        INNER JOIN envases e2 ON e2.pedido_id = p2.id
+        WHERE p2.restaurante_id = r.id
+          AND p2.estado_pedido = 'entregado'
+          AND e2.tipo_envase_id = 3
+      ) AS envases_reutilizables_entregados
+
     FROM restaurantes r
-    LEFT JOIN pedidos p
-      ON p.restaurante_id = r.id
-    LEFT JOIN entregas e
-      ON e.pedido_id = p.id
+    LEFT JOIN pedidos p ON p.restaurante_id = r.id
+    LEFT JOIN entregas e ON e.pedido_id = p.id
     WHERE r.usuario_id = ?
       AND r.activo = TRUE
     GROUP BY r.id`,
@@ -163,8 +192,18 @@ export async function getRestaurantByUserId(userId) {
   return {
     ...rows[0],
     co2_total_ahorrado: Number(rows[0].co2_total_ahorrado),
+    envases_biodegradables_entregados: Number(
+      rows[0].envases_biodegradables_entregados
+    ),
+    envases_compostables_entregados: Number(
+      rows[0].envases_compostables_entregados
+    ),
+    envases_reutilizables_entregados: Number(
+      rows[0].envases_reutilizables_entregados
+    ),
   };
 }
+
 // obtener el menu 
 export async function getRestaurantMenu(id) {
   const [rows] = await db.query(
