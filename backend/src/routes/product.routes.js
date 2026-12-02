@@ -11,10 +11,15 @@ import {
   getTiposEnvaseController,
   getCategoriasProductoController,
   updateProductController,
-  toggleProductStatusController
+  toggleProductStatusController,
+  getAllProductsController
 } from "../controllers/product.controllers.js";
 
 const router = Router();
+
+// Obtener todos los productos (Solo activos de restaurantes activos)
+router.get("/", getAllProductsController);
+
 // Obtener todas las categorías de productos
 router.get(
   "/categories",
