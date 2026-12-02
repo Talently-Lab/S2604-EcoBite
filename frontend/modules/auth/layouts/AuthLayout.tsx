@@ -15,7 +15,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <div className="w-full max-w-sm">{children}</div>
         </div>
       </div>
-      <div className="hidden md:flex items-center justify-center bg-stone-200 p-20">
+      {/* Sticky and viewport-tall, so the message stays put when the form grows (e.g. password checklist). */}
+      <div className="hidden md:sticky md:top-0 md:flex md:h-dvh md:self-start items-center justify-center bg-stone-200 p-20">
         <p className="max-w-md text-center text-4xl font-bold text-stone-900">
           Tu próximo pedido puede cuidar el planeta.
         </p>

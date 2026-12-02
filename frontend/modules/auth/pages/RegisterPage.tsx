@@ -3,16 +3,22 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { routes } from "@/shared/config/routes";
+import { restaurantDashboardRoutes, routes } from "@/shared/config/routes";
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
 import { FormError } from "../components/FormError";
+import { PasswordChecklist } from "../components/PasswordChecklist";
 import { RoleSelector } from "../components/RoleSelector";
 import { SubmitButton } from "../components/SubmitButton";
+import {
+  checkPassword,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "../lib/passwordPolicy";
 import { registerUser } from "../services/authService";
 import type { UserRole } from "../types";
 
-const MIN_PASSWORD_LENGTH = 8;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterPage() {
   const router = useRouter();
@@ -27,22 +33,42 @@ export function RegisterPage() {
   const [error, setError] = useState("");
 
   const isRestaurant = role === "restaurante";
+  const passwordCheck = checkPassword(password);
+  const passwordsMatch = password === confirmPassword;
+  const isEmailValid = EMAIL_PATTERN.test(email.trim());
+
+  const requiredFilled =
+    name.trim() !== "" &&
+    email.trim() !== "" &&
+    password !== "" &&
+    confirmPassword !== "" &&
+    (!isRestaurant || address.trim() !== "");
+
+  const canSubmit =
+    requiredFilled &&
+    isEmailValid &&
+    passwordCheck.isStrong &&
+    passwordsMatch &&
+    acceptsTerms &&
+    !isLoading;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    if (!name.trim() || !email.trim() || !password || (isRestaurant && !address.trim())) {
-      return setError("Completá todos los campos");
-    }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      return setError(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
-    }
-    if (password !== confirmPassword) {
-      return setError("Las contraseñas no coinciden");
-    }
-    if (!acceptsTerms) {
+    // Same checks as `canSubmit`, in case the form is submitted another way (e.g. Enter).
+    if (!requiredFilled) return setError("Completá todos los campos");
+    if (!isEmailValid) return setError("Ingresá un correo electrónico válido");
+    if (!passwordCheck.isStrong)
+      return setError("La contraseña no cumple los requisitos de seguridad");
+    if (!passwordsMatch) return setError("Las contraseñas no coinciden");
+    if (!acceptsTerms)
       return setError("Tenés que aceptar los términos y condiciones");
+
+    if (isRestaurant) {
+      // TODO: integrate restaurant sign-up with the backend (POST /auth/register with rol "restaurante")
+      router.push(restaurantDashboardRoutes.orders);
+      return;
     }
 
     setIsLoading(true);
@@ -51,7 +77,6 @@ export function RegisterPage() {
       email: email.trim(),
       password,
       role,
-      address: isRestaurant ? address.trim() : undefined,
     });
     setIsLoading(false);
 
@@ -62,6 +87,8 @@ export function RegisterPage() {
     }
   }
 
+  const showMismatch = confirmPassword !== "" && !passwordsMatch;
+
   return (
     <>
       <h1 className="text-3xl font-bold">Crear cuenta</h1>
@@ -69,7 +96,14 @@ export function RegisterPage() {
         Creá tu cuenta en un minuto y empezá a medir tu impacto.
       </p>
       <AuthForm onSubmit={handleSubmit}>
-        <RoleSelector value={role} onChange={setRole} />
+        <RoleSelector
+          value={role}
+          onChange={(newRole) => {
+            setRole(newRole);
+            // The address input unmounts for customers: drop its value so it can't count as filled.
+            setAddress("");
+          }}
+        />
         <FormError message={error} />
         <AuthField
           label={isRestaurant ? "Nombre del restaurante" : "Nombre"}
@@ -97,16 +131,33 @@ export function RegisterPage() {
           name="password"
           type="password"
           autoComplete="new-password"
-          minLength={MIN_PASSWORD_LENGTH}
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
+          describedBy={password ? "password-requirements" : undefined}
+          invalid={password !== "" && !passwordCheck.isStrong}
           onChange={(e) => setPassword(e.target.value)}
+        />
+        {/* Requirements appear once the user starts typing the password. */}
+        <PasswordChecklist
+          id="password-requirements"
+          results={passwordCheck.results}
+          visible={password !== ""}
         />
         <AuthField
           label="Confirmar contraseña"
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
+          maxLength={PASSWORD_MAX_LENGTH}
+          describedBy={showMismatch ? "confirm-password-error" : undefined}
+          invalid={showMismatch}
           onChange={(e) => setConfirmPassword(e.target.value)}
         />
+        {showMismatch && (
+          <p id="confirm-password-error" className="-mt-2 text-xs text-red-600">
+            Las contraseñas no coinciden
+          </p>
+        )}
         <label className="flex items-start gap-2 text-sm text-stone-700">
           <input
             type="checkbox"
@@ -118,18 +169,29 @@ export function RegisterPage() {
           />
           <span>
             Acepto los{" "}
-            <Link href="#" className="font-medium text-emerald-800 hover:underline">
+            <Link
+              href="#"
+              className="font-medium text-emerald-800 hover:underline"
+            >
               términos y condiciones
             </Link>
           </span>
         </label>
-        <SubmitButton disabled={isLoading}>
+        <SubmitButton disabled={!canSubmit}>
           {isLoading ? "Creando cuenta..." : "Registrarse"}
         </SubmitButton>
+        {!canSubmit && !isLoading && (
+          <p className="-mt-2 text-center text-xs text-stone-500">
+            Completá todos los campos con una contraseña segura para continuar.
+          </p>
+        )}
       </AuthForm>
       <p className="mt-6 text-sm text-stone-600">
         ¿Ya tenés cuenta?{" "}
-        <Link href={routes.login} className="font-medium text-emerald-800 hover:underline">
+        <Link
+          href={routes.login}
+          className="font-medium text-emerald-800 hover:underline"
+        >
           Iniciá sesión
         </Link>
       </p>

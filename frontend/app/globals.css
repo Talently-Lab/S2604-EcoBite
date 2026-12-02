@@ -134,6 +134,8 @@
     background: var(--color-canvas);
     scroll-behavior: smooth;
     scroll-padding-top: 88px; /* sticky header height */
+    /* Reserve the scrollbar space so content doesn't shift sideways when it appears. */
+    scrollbar-gutter: stable;
   }
 
   @media (prefers-reduced-motion: reduce) {

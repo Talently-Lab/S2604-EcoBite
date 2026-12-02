@@ -1,6 +1,6 @@
 export type OrderStatus = "pending" | "preparing" | "ready" | "delivered" | "cancelled";
 
-const badge = "font-sans text-footer rounded-pill inline-flex items-center pl-2 pr-2.5 py-1 gap-1.5";
+const badge = "font-sans text-footer rounded-pill inline-flex whitespace-nowrap items-center pl-2 pr-2.5 py-1 gap-1.5";
 
 const statusConfig: Record<OrderStatus, { label: string; className: string }> = {
   pending: { label: "Pendiente", className: "bg-warn-bg text-warn-fg" },
