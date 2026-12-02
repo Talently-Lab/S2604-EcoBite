@@ -7,6 +7,7 @@ import {
   DataTable,
   EntityCell,
   PageHeader,
+  RowActionButton,
   SearchField,
   SelectFilter,
   StatCard,
@@ -246,24 +247,19 @@ export function MaterialsPage() {
         )}
         actions={(material) => (
           <>
-            <button
-              type="button"
-              className={dashboardButton.icon}
-              onClick={() => setFormMaterial(material)}
-              aria-label={`Editar ${material.name}`}
+            <RowActionButton
+              icon={<IconEdit size={18} />}
+              label={`Editar ${material.name}`}
               title="Editar"
-            >
-              <IconEdit size={18} />
-            </button>
-            <button
-              type="button"
-              className={dashboardButton.iconDanger}
-              onClick={() => setDeleting(material)}
-              aria-label={`Eliminar ${material.name}`}
+              onClick={() => setFormMaterial(material)}
+            />
+            <RowActionButton
+              icon={<IconTrash size={18} />}
+              label={`Eliminar ${material.name}`}
               title="Eliminar"
-            >
-              <IconTrash size={18} />
-            </button>
+              tone="danger"
+              onClick={() => setDeleting(material)}
+            />
           </>
         )}
       />

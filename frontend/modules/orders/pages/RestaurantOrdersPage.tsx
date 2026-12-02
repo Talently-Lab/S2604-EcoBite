@@ -6,6 +6,7 @@ import {
   ConfirmDialog,
   DataTable,
   PageHeader,
+  RowActionButton,
   SearchField,
   SelectFilter,
   StatCard,
@@ -174,15 +175,12 @@ export function RestaurantOrdersPage() {
                   {stepLabel}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setDetailId(order.id)}
-                aria-label={`Ver detalle del pedido #${order.id}`}
+              <RowActionButton
+                icon={<IconEye size={18} />}
+                label={`Ver detalle del pedido #${order.id}`}
                 title="Ver detalle"
-                className={dashboardButton.icon}
-              >
-                <IconEye size={18} />
-              </button>
+                onClick={() => setDetailId(order.id)}
+              />
             </>
           );
         }}

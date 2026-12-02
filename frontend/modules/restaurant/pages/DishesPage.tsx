@@ -7,6 +7,7 @@ import {
   DataTable,
   EntityCell,
   PageHeader,
+  RowActionButton,
   SearchField,
   SelectFilter,
   StatCard,
@@ -245,24 +246,19 @@ export function DishesPage() {
         )}
         actions={(dish) => (
           <>
-            <button
-              type="button"
-              className={dashboardButton.icon}
-              onClick={() => setFormDish(dish)}
-              aria-label={`Editar ${dish.name}`}
+            <RowActionButton
+              icon={<IconEdit size={18} />}
+              label={`Editar ${dish.name}`}
               title="Editar"
-            >
-              <IconEdit size={18} />
-            </button>
-            <button
-              type="button"
-              className={dashboardButton.iconDanger}
-              onClick={() => setDeleting(dish)}
-              aria-label={`Eliminar ${dish.name}`}
+              onClick={() => setFormDish(dish)}
+            />
+            <RowActionButton
+              icon={<IconTrash size={18} />}
+              label={`Eliminar ${dish.name}`}
               title="Eliminar"
-            >
-              <IconTrash size={18} />
-            </button>
+              tone="danger"
+              onClick={() => setDeleting(dish)}
+            />
           </>
         )}
       />
