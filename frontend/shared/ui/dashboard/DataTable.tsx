@@ -42,51 +42,53 @@ export function DataTable<T>({
         </p>
       ) : (
         <>
-          {/* Desktop / tablet */}
-          <table className="hidden w-full text-body-small md:table">
-            <thead className="border-b border-line-soft bg-sage text-ink-2">
-              <tr>
-                {columns.map((column) => (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    className={`px-4 py-3 text-footer tracking-[0.04em] uppercase ${alignClass(column)}`}
-                  >
-                    {column.header}
-                  </th>
-                ))}
-                {actions && (
-                  <th scope="col" className="px-4 py-3">
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft">
-              {rows.map((row) => (
-                <tr
-                  key={getRowId(row)}
-                  className="transition-colors hover:bg-canvas"
-                >
+          {/* Desktop / tablet: scrolls inside the card if the columns don't fit. */}
+          <div className="relative hidden overflow-x-auto md:block">
+            <table className="w-full text-body-small">
+              <thead className="border-b border-line-soft bg-sage text-ink-2">
+                <tr>
                   {columns.map((column) => (
-                    <td
+                    <th
                       key={column.key}
-                      className={`px-4 py-3 align-middle ${alignClass(column)}`}
+                      scope="col"
+                      className={`px-4 py-3 text-footer tracking-[0.04em] uppercase ${alignClass(column)}`}
                     >
-                      {column.cell(row)}
-                    </td>
+                      {column.header}
+                    </th>
                   ))}
                   {actions && (
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
-                        {actions(row)}
-                      </div>
-                    </td>
+                    <th scope="col" className="px-4 py-3">
+                      <span className="sr-only">Acciones</span>
+                    </th>
                   )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {rows.map((row) => (
+                  <tr
+                    key={getRowId(row)}
+                    className="transition-colors hover:bg-canvas"
+                  >
+                    {columns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={`px-4 py-3 align-middle ${alignClass(column)}`}
+                      >
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                    {actions && (
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1">
+                          {actions(row)}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* Mobile */}
           <ul className="divide-y divide-line-soft md:hidden">

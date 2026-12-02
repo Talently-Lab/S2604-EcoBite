@@ -9,6 +9,7 @@
 | [TypeScript](https://www.typescriptlang.org) | 5       | Tipado estático (modo `strict`)                                  |
 | [Tailwind CSS](https://tailwindcss.com)      | 4       | Estilos, con los tokens de diseño definidos en `app/globals.css` |
 | [Motion](https://motion.dev)                 | 14      | Animaciones y transiciones entre páginas                         |
+| [Zustand](https://zustand.docs.pmnd.rs)      | 5       | Estado compartido (stores por módulo, persistencia mock)         |
 | [ESLint](https://eslint.org)                 | 9       | Linter (`eslint-config-next`)                                    |
 | `next/font`                                  | —       | Tipografías Bricolage Grotesque y DM Sans                        |
 
@@ -22,11 +23,12 @@ modules/        Un módulo por dominio de negocio.
   auth/         Login, registro y usuario actual.
   restaurant/   Exploración de restaurantes y portal del restaurante.
   orders/       Pedidos (incluye la gestión de pedidos del restaurante).
+  admin/        Panel de administración: supervisión de restaurantes y ajustes de la plataforma.
   landing/      Página de inicio.
 shared/         Código reutilizable entre módulos.
   config/       Rutas de la app (routes.ts) y variables de entorno (env.ts).
   layout/       Header, footer, layout del sitio y shell de los dashboards.
-  lib/          Helpers genéricos (formato de números, store mock temporal).
+  lib/          Helpers genéricos (formato de números, hidratación de stores, store mock temporal).
   ui/           Componentes de UI genéricos (botones, inputs, logo, íconos, piezas de dashboard).
 ```
 
@@ -35,7 +37,8 @@ Cada módulo sigue la misma estructura interna (solo las carpetas que necesite):
 ```
 modules/<dominio>/
   components/   Componentes propios del módulo.
-  context/      Contextos de React.
+  context/      Contextos de React (solo lo que no puede ser un store).
+  stores/       Stores de Zustand del módulo.
   lib/          Lógica pura y helpers.
   pages/        Componentes de página que usan las rutas de app/.
   services/     Llamadas al backend y mapeo de sus respuestas.

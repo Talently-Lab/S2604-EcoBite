@@ -254,3 +254,45 @@ export function IconBox(props: IconProps) {
     </Base>
   );
 }
+
+/** Four tiles: overview of a dashboard. */
+export function IconGrid(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="4.5" rx="1.5" />
+      <rect x="13" y="10.5" width="7" height="9.5" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+    </Base>
+  );
+}
+
+export function IconSettings(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </Base>
+  );
+}
+
+/** Pause: suspend a restaurant. */
+export function IconPause(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M10 9v6M14 9v6" />
+    </Base>
+  );
+}
+
+/** Circular arrow: reactivate something. */
+export function IconRestore(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+      <path d="M4.5 4.5v3.8h3.8" />
+    </Base>
+  );
+}

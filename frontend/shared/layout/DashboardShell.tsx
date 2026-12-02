@@ -7,7 +7,7 @@ import { routes } from "@/shared/config/routes";
 import { getInitials } from "@/shared/lib/format";
 import { IconClose, IconLogout, IconMenu } from "@/shared/ui/icons";
 import { Logo } from "@/shared/ui/Logo";
-import { ToastProvider } from "@/shared/ui/dashboard";
+import { Toaster } from "@/shared/ui/dashboard";
 
 export type DashboardNavItem = {
   href: string;
@@ -60,7 +60,7 @@ export function DashboardShell({
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <ToastProvider>
+    <>
       <div className="min-h-dvh bg-canvas lg:pl-64">
         {/* Mobile backdrop */}
         <div
@@ -201,6 +201,7 @@ export function DashboardShell({
           </main>
         </div>
       </div>
-    </ToastProvider>
+      <Toaster />
+    </>
   );
 }
