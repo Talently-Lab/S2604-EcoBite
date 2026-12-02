@@ -4,6 +4,7 @@ import {
   createProduct,
   getProductsByRestaurantId,
   getAllProductsByRestaurantId,
+  getAllProducts,
   getTipoEnvaseById,
   getTiposEnvase,
   getCategoriaProductoById,
@@ -445,6 +446,25 @@ export async function toggleProductStatusController(req, res) {
 
     return res.status(500).json({
       message: "Error al cambiar el estado del producto",
+    });
+  }
+}
+
+
+// Obtener todos los productos del catálogo
+export async function getAllProductsController(req, res) {
+  try {
+    const products = await getAllProducts();
+
+    return res.status(200).json({
+      total: products.length,
+      productos: products,
+    });
+  } catch (error) {
+    console.error("Error al obtener todos los productos:", error);
+
+    return res.status(500).json({
+      message: "Error al obtener todos los productos",
     });
   }
 }

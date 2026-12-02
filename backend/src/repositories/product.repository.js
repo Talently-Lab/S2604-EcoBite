@@ -270,3 +270,36 @@ export async function toggleProductStatus({ productoId, restauranteId, activo })
 
   return rows[0] ?? null;
 }
+
+// Obtener todos los productos activos de todos los restaurantes activos
+export async function getAllProducts() {
+  const [rows] = await db.query(
+    `SELECT
+      p.id,
+      p.restaurante_id,
+      p.nombre,
+      p.descripcion,
+      p.precio,
+      p.imagen_url,
+      p.tipo_envase_id,
+      te.nombre AS tipo_envase,
+      p.categoria_producto_id,
+      cp.nombre AS categoria,
+      r.nombre AS restaurante_nombre
+    FROM productos p
+    INNER JOIN restaurantes r
+      ON r.id = p.restaurante_id
+    INNER JOIN tipos_envase te
+      ON te.id = p.tipo_envase_id
+    INNER JOIN categoria_producto cp
+      ON cp.id = p.categoria_producto_id
+    WHERE p.activo = TRUE
+      AND r.activo = TRUE
+    ORDER BY p.id DESC`
+  );
+
+  return rows.map((product) => ({
+    ...product,
+    precio: Number(product.precio),
+  }));
+}
