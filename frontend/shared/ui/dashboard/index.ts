@@ -8,5 +8,4 @@ export { PageHeader } from "./PageHeader";
 export { RowActionButton } from "./RowActionButton";
 export { StatCard, StatGrid } from "./StatCard";
 export { StatusPill, type StatusTone } from "./StatusPill";
-export { Toaster, useToast } from "./Toast";
 export { SearchField, SelectFilter, Toolbar } from "./Toolbar";
