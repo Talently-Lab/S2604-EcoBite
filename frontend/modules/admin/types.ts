@@ -1,23 +1,3 @@
-export type RestaurantStatus = "pending" | "active" | "suspended";
-
-export interface ManagedRestaurant {
-  id: number;
-  name: string;
-  category: string;
-  contactEmail: string;
-  zone: string;
-  certified: boolean;
-  status: RestaurantStatus;
-  orders: number;
-  /** ISO date when it joined the platform. */
-  joinedAt: string;
-}
-
-export type RestaurantFormValues = Pick<
-  ManagedRestaurant,
-  "name" | "category" | "contactEmail" | "zone" | "certified"
->;
-
 export type Currency = "ARS";
 
 export interface GeneralSettings {

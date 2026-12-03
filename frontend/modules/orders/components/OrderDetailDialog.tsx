@@ -1,10 +1,12 @@
 "use client";
 
+import { paymentOptions, transportOptions } from "@/shared/lib/delivery";
 import { formatMoney } from "@/shared/lib/format";
+import { formatOrderDate } from "@/shared/lib/orders";
+import type { Order } from "@/shared/types/order";
 import { Dialog, dashboardButton } from "@/shared/ui/dashboard";
-import { formatOrderDate, getNextStatus, getOrderTotal, nextStepLabels } from "../lib/orders";
-import type { Order } from "../types";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge } from "@/shared/ui/OrderStatusBadge";
+import { getNextStatus, nextStepLabels } from "../lib/orders";
 
 type OrderDetailDialogProps = {
   order: Order | null;
@@ -13,9 +15,15 @@ type OrderDetailDialogProps = {
   onCancel: (order: Order) => void;
 };
 
-export function OrderDetailDialog({ order, onClose, onAdvance, onCancel }: OrderDetailDialogProps) {
+export function OrderDetailDialog({
+  order,
+  onClose,
+  onAdvance,
+  onCancel,
+}: OrderDetailDialogProps) {
   const nextStatus = order ? getNextStatus(order.status) : null;
-  const isClosed = !order || order.status === "delivered" || order.status === "cancelled";
+  const isClosed =
+    !order || order.status === "delivered" || order.status === "cancelled";
 
   return (
     <Dialog
@@ -27,11 +35,19 @@ export function OrderDetailDialog({ order, onClose, onAdvance, onCancel }: Order
       footer={
         order && !isClosed ? (
           <>
-            <button type="button" className={dashboardButton.outline} onClick={() => onCancel(order)}>
+            <button
+              type="button"
+              className={dashboardButton.outline}
+              onClick={() => onCancel(order)}
+            >
               Cancelar pedido
             </button>
             {nextStatus && (
-              <button type="button" className={dashboardButton.primary} onClick={() => onAdvance(order)}>
+              <button
+                type="button"
+                className={dashboardButton.primary}
+                onClick={() => onAdvance(order)}
+              >
                 {nextStepLabels[order.status]}
               </button>
             )}
@@ -49,16 +65,24 @@ export function OrderDetailDialog({ order, onClose, onAdvance, onCancel }: Order
           <section aria-label="Productos">
             <ul className="divide-y divide-line-soft rounded-md border border-line-soft">
               {order.items.map((item) => (
-                <li key={item.name} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <li
+                  key={item.productId}
+                  className="flex items-center justify-between gap-3 px-3 py-2.5"
+                >
                   <span>
-                    <span className="font-semibold text-ink">{item.quantity}×</span> {item.name}
+                    <span className="font-semibold text-ink">
+                      {item.quantity}×
+                    </span>{" "}
+                    {item.name}
                   </span>
-                  <span className="whitespace-nowrap text-ink-2">{formatMoney(item.quantity * item.unitPrice)}</span>
+                  <span className="whitespace-nowrap text-ink-2">
+                    {formatMoney(item.quantity * item.unitPrice)}
+                  </span>
                 </li>
               ))}
               <li className="flex items-center justify-between gap-3 bg-sage px-3 py-2.5 font-semibold">
-                <span>Total</span>
-                <span>{formatMoney(getOrderTotal(order))}</span>
+                <span>Total productos</span>
+                <span>{formatMoney(order.total)}</span>
               </li>
             </ul>
           </section>
@@ -70,18 +94,28 @@ export function OrderDetailDialog({ order, onClose, onAdvance, onCancel }: Order
             </div>
             <div>
               <dt className="text-footer text-ink-3">Teléfono</dt>
-              <dd className="mt-0.5 text-ink">{order.customerPhone}</dd>
+              <dd className="mt-0.5 text-ink">
+                {order.customerPhone ?? "No informado"}
+              </dd>
             </div>
             <div>
               <dt className="text-footer text-ink-3">Entrega</dt>
               <dd className="mt-0.5 text-ink">
-                {order.deliveryMethod === "bike" ? "Envío en bicicleta" : "Retiro en el local"}
+                {transportOptions[order.transport].label}
               </dd>
             </div>
             <div>
               <dt className="text-footer text-ink-3">Dirección</dt>
               <dd className="mt-0.5 text-ink">{order.address}</dd>
             </div>
+            {order.paymentMethod && (
+              <div>
+                <dt className="text-footer text-ink-3">Pago</dt>
+                <dd className="mt-0.5 text-ink">
+                  {paymentOptions[order.paymentMethod].label}
+                </dd>
+              </div>
+            )}
           </dl>
 
           {order.notes && (

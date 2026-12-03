@@ -7,20 +7,39 @@ import {
   dashboardButton,
   fieldControlClasses,
 } from "@/shared/ui/dashboard";
-import type { ManagedRestaurant, RestaurantFormValues } from "../types";
+import type {
+  CatalogRestaurant,
+  RestaurantFormValues,
+} from "@/shared/types/restaurant";
 
 type RestaurantFormDialogProps = {
   open: boolean;
-  restaurant: ManagedRestaurant | null;
+  restaurant: CatalogRestaurant | null;
   zones: string[];
   onClose: () => void;
   onSave: (values: RestaurantFormValues) => void;
 };
 
-type Field = "name" | "category" | "contactEmail" | "zone";
+type Field =
+  | "name"
+  | "category"
+  | "contactEmail"
+  | "zone"
+  | "imageUrl"
+  | "hours";
 type Errors = Partial<Record<Field, string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isValidImageUrl(value: string) {
+  if (value.startsWith("/")) return true;
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 
 export function RestaurantFormDialog({
   open,
@@ -37,6 +56,13 @@ export function RestaurantFormDialog({
   );
   const [zone, setZone] = useState(restaurant?.zone ?? zones[0] ?? "");
   const [certified, setCertified] = useState(restaurant?.certified ?? false);
+  const [imageUrl, setImageUrl] = useState(restaurant?.imageUrl ?? "");
+  const [openingTime, setOpeningTime] = useState(
+    restaurant?.openingTime ?? "09:00",
+  );
+  const [closingTime, setClosingTime] = useState(
+    restaurant?.closingTime ?? "23:00",
+  );
   const [errors, setErrors] = useState<Errors>({});
 
   // An edited restaurant may sit in a zone that was removed from coverage.
@@ -50,6 +76,14 @@ export function RestaurantFormDialog({
     if (!EMAIL_PATTERN.test(contactEmail.trim()))
       nextErrors.contactEmail = "Ingresá un email válido";
     if (!zone) nextErrors.zone = "Primero agregá una zona de cobertura";
+    if (imageUrl.trim() && !isValidImageUrl(imageUrl.trim()))
+      nextErrors.imageUrl =
+        "Ingresá una URL que empiece con https:// o una ruta del sitio";
+    if (!TIME_PATTERN.test(openingTime) || !TIME_PATTERN.test(closingTime))
+      nextErrors.hours = "Ingresá el horario de apertura y de cierre";
+    else if (openingTime === closingTime)
+      nextErrors.hours =
+        "La apertura y el cierre no pueden ser a la misma hora";
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -60,10 +94,14 @@ export function RestaurantFormDialog({
       contactEmail: contactEmail.trim(),
       zone,
       certified,
+      imageUrl: imageUrl.trim(),
+      openingTime,
+      closingTime,
     });
   }
 
-  const id = (field: Field | "certified") => `${formId}-${field}`;
+  const id = (field: Field | "certified" | "closingTime") =>
+    `${formId}-${field}`;
   const errorProps = (field: Field) =>
     errors[field]
       ? { "aria-invalid": true, "aria-describedby": `${id(field)}-error` }
@@ -165,6 +203,53 @@ export function RestaurantFormDialog({
             />
           </FormField>
         </div>
+        <div className="sm:col-span-2">
+          <FormField
+            label="Imagen (URL)"
+            htmlFor={id("imageUrl")}
+            error={errors.imageUrl}
+            hint="Opcional. Se muestra en la tarjeta y en el detalle del local."
+          >
+            <input
+              id={id("imageUrl")}
+              type="url"
+              inputMode="url"
+              placeholder="https://images.unsplash.com/..."
+              value={imageUrl}
+              onChange={(event) => setImageUrl(event.target.value)}
+              className={fieldControlClasses}
+              {...errorProps("imageUrl")}
+            />
+          </FormField>
+        </div>
+        <FormField
+          label="Abre a las"
+          htmlFor={id("hours")}
+          error={errors.hours}
+        >
+          <input
+            id={id("hours")}
+            type="time"
+            value={openingTime}
+            onChange={(event) => setOpeningTime(event.target.value)}
+            className={fieldControlClasses}
+            {...errorProps("hours")}
+          />
+        </FormField>
+        <FormField
+          label="Cierra a las"
+          htmlFor={id("closingTime")}
+          hint="Si cierra después de medianoche, poné la hora del día siguiente."
+        >
+          <input
+            id={id("closingTime")}
+            type="time"
+            value={closingTime}
+            onChange={(event) => setClosingTime(event.target.value)}
+            className={fieldControlClasses}
+            aria-invalid={errors.hours ? true : undefined}
+          />
+        </FormField>
         <label
           htmlFor={id("certified")}
           className="flex cursor-pointer items-start gap-3 rounded-md border border-line-soft p-3 sm:col-span-2"

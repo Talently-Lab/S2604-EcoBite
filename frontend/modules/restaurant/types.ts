@@ -15,37 +15,7 @@ export interface Restaurant {
   };
 }
 
-/** Full restaurant detail (not wired yet). */
-export interface RestaurantDetail {
-  id: string;
-  imageUrl: string;
-  name: string;
-  day: string;
-  openingTime: string;
-  closingTime: string;
-  sustainabilityBadge: string;
-  co2Saved: string;
-  rating: number;
-  description: string;
-  latitude: number;
-  longitude: number;
-}
-
 export type SortOption = "name" | "open" | "rating";
-
-export type DishCategory = "Principal" | "Entrada" | "Postre" | "Bebida";
-
-export interface Dish {
-  id: number;
-  name: string;
-  category: DishCategory;
-  price: number;
-  /** Points the customer earns when buying it. */
-  ecoPoints: number;
-  /** Eco material used to package it. */
-  materialId: number | null;
-  available: boolean;
-}
 
 export type MaterialType =
   | "Envase compostable"
@@ -78,9 +48,4 @@ export interface Customer {
   firstOrderAt: string;
   /** ISO date. */
   lastOrderAt: string;
-}
-
-export interface RestaurantProfile {
-  name: string;
-  address: string;
 }

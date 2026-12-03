@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { routes } from "@/shared/config/routes";
+import { useRouter, useSearchParams } from "next/navigation";
+import { routes, safeNextPath, withNextParam } from "@/shared/config/routes";
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
 import { FormError } from "../components/FormError";
@@ -11,7 +11,16 @@ import { SubmitButton } from "../components/SubmitButton";
 import { loginUser } from "../services/authService";
 
 export function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
+  );
+}
+
+function LoginContent() {
   const router = useRouter();
+  const next = safeNextPath(useSearchParams().get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -30,8 +39,7 @@ export function LoginPage() {
     setIsLoading(false);
 
     if (result.success) {
-      // TODO: redirect to the user's dashboard once it exists.
-      router.push(routes.home);
+      router.replace(next ?? routes.account);
     } else {
       setError(result.error);
     }
@@ -65,7 +73,10 @@ export function LoginPage() {
       </AuthForm>
       <p className="mt-6 text-sm text-stone-600">
         ¿No tenés cuenta?{" "}
-        <Link href={routes.register} className="font-medium text-emerald-800 hover:underline">
+        <Link
+          href={withNextParam(routes.register, next)}
+          className="font-medium text-emerald-800 hover:underline"
+        >
           Registrate
         </Link>
       </p>

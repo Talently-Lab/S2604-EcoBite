@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { formatNumber } from "@/shared/lib/format";
 import {
   ConfirmDialog,
@@ -15,7 +16,6 @@ import {
   StatusPill,
   Toolbar,
   dashboardButton,
-  useToast,
   type Column,
 } from "@/shared/ui/dashboard";
 import {
@@ -27,7 +27,9 @@ import {
   IconTrash,
 } from "@/shared/ui/icons";
 import { MaterialFormDialog } from "../components/MaterialFormDialog";
-import { nextId, useDishes, useMaterials } from "../lib/dashboardStore";
+import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
+import { useDishesStore } from "@/shared/stores";
+import { nextId, useMaterials } from "../lib/dashboardStore";
 import { getMaterialStatus, materialStatusConfig } from "../lib/materials";
 import type { EcoMaterial, MaterialStatus } from "../types";
 
@@ -50,8 +52,15 @@ type FormState = EcoMaterial | null | undefined;
 
 export function MaterialsPage() {
   const [materials, setMaterials] = useMaterials();
-  const [dishes, setDishes] = useDishes();
-  const showToast = useToast();
+  const allDishes = useDishesStore((state) => state.dishes);
+  const clearMaterial = useDishesStore((state) => state.clearMaterial);
+  const dishes = useMemo(
+    () =>
+      allDishes.filter(
+        (dish) => dish.restaurantId === MOCK_PORTAL_RESTAURANT_ID,
+      ),
+    [allDishes],
+  );
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [formMaterial, setFormMaterial] = useState<FormState>(undefined);
@@ -86,13 +95,13 @@ export function MaterialsPage() {
           material.id === id ? { ...values, id } : material,
         ),
       );
-      showToast("Material actualizado");
+      toast.success("Material actualizado");
     } else {
       setMaterials((previous) => [
         { ...values, id: nextId(previous) },
         ...previous,
       ]);
-      showToast("Material agregado al inventario");
+      toast.success("Material agregado al inventario");
     }
     setFormMaterial(undefined);
   }
@@ -104,12 +113,8 @@ export function MaterialsPage() {
       previous.filter((material) => material.id !== id),
     );
     // Dishes that used it are left without packaging.
-    setDishes((previous) =>
-      previous.map((dish) =>
-        dish.materialId === id ? { ...dish, materialId: null } : dish,
-      ),
-    );
-    showToast(`${name} eliminado del inventario`);
+    clearMaterial(id);
+    toast.success(`${name} eliminado del inventario`);
     setDeleting(null);
   }
 

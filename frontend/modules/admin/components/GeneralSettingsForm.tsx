@@ -1,11 +1,11 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import {
   FormField,
   dashboardButton,
   fieldControlClasses,
-  useToast,
 } from "@/shared/ui/dashboard";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { Currency } from "../types";
@@ -26,7 +26,6 @@ const currencyOptions: { value: Currency; label: string }[] = [
 export function GeneralSettingsForm() {
   const general = useSettingsStore((state) => state.general);
   const updateGeneral = useSettingsStore((state) => state.updateGeneral);
-  const showToast = useToast();
   const formId = useId();
 
   const [platformName, setPlatformName] = useState(general.platformName);
@@ -58,7 +57,7 @@ export function GeneralSettingsForm() {
     updateGeneral(values);
     setPlatformName(values.platformName);
     setSupportEmail(values.supportEmail);
-    showToast("Información general guardada");
+    toast.success("Información general guardada");
   }
 
   function reset() {

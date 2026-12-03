@@ -1,13 +1,13 @@
 import { RowActionButton } from "@/shared/ui/dashboard";
 import { IconEdit } from "@/shared/ui/icons";
 import { restaurantStatusAction } from "../lib/restaurants";
-import type { ManagedRestaurant } from "../types";
+import type { CatalogRestaurant } from "@/shared/types/restaurant";
 
 type RestaurantRowActionsProps = {
-  restaurant: ManagedRestaurant;
-  onActivate: (restaurant: ManagedRestaurant) => void;
-  onSuspend: (restaurant: ManagedRestaurant) => void;
-  onEdit: (restaurant: ManagedRestaurant) => void;
+  restaurant: CatalogRestaurant;
+  onActivate: (restaurant: CatalogRestaurant) => void;
+  onSuspend: (restaurant: CatalogRestaurant) => void;
+  onEdit: (restaurant: CatalogRestaurant) => void;
 };
 
 /** Status change for the row's current status, plus edit. */

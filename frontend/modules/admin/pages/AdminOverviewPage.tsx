@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { adminDashboardRoutes } from "@/shared/config/routes";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
@@ -10,7 +11,6 @@ import {
   StatCard,
   StatGrid,
   dashboardButton,
-  useToast,
 } from "@/shared/ui/dashboard";
 import {
   IconAlert,
@@ -24,7 +24,7 @@ import {
 } from "@/shared/ui/icons";
 import { mockAdminProfile, mockPlatformMetrics } from "../data/mockAdmin";
 import { countByStatus, formatJoinedAt } from "../lib/restaurants";
-import { useRestaurantsStore } from "../stores/restaurantsStore";
+import { useCatalogStore } from "@/shared/stores";
 import { useSettingsStore } from "../stores/settingsStore";
 
 const todayFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -70,10 +70,9 @@ function Panel({
 }
 
 export function AdminOverviewPage() {
-  const restaurants = useRestaurantsStore((state) => state.restaurants);
-  const setStatus = useRestaurantsStore((state) => state.setStatus);
+  const restaurants = useCatalogStore((state) => state.restaurants);
+  const setStatus = useCatalogStore((state) => state.setStatus);
   const coverageZones = useSettingsStore((state) => state.coverageZones);
-  const showToast = useToast();
   const today = useToday();
 
   const activeCount = countByStatus(restaurants, "active");
@@ -169,7 +168,7 @@ export function AdminOverviewPage() {
                       className={`${dashboardButton.primary} max-sm:w-full`}
                       onClick={() => {
                         setStatus(restaurant.id, "active");
-                        showToast(`${restaurant.name} aprobado y dado de alta`);
+                        toast.success(`${restaurant.name} aprobado y dado de alta`);
                       }}
                     >
                       <IconCheck size={18} />

@@ -7,7 +7,10 @@ import {
   dashboardButton,
   fieldControlClasses,
 } from "@/shared/ui/dashboard";
-import type { Dish, DishCategory, EcoMaterial } from "../types";
+import { packagingLabels, packagingTypes } from "@/shared/lib/packaging";
+import type { DishValues } from "@/shared/stores";
+import type { Dish, DishCategory, PackagingType } from "@/shared/types/dish";
+import type { EcoMaterial } from "../types";
 
 export const dishCategories: DishCategory[] = [
   "Principal",
@@ -21,7 +24,7 @@ type DishFormDialogProps = {
   dish: Dish | null;
   materials: EcoMaterial[];
   onClose: () => void;
-  onSave: (values: Omit<Dish, "id">) => void;
+  onSave: (values: DishValues) => void;
 };
 
 type Errors = Partial<Record<"name" | "price" | "ecoPoints", string>>;
@@ -45,6 +48,10 @@ export function DishFormDialog({
   const [materialId, setMaterialId] = useState(
     dish?.materialId != null ? String(dish.materialId) : "",
   );
+  const [description, setDescription] = useState(dish?.description ?? "");
+  const [packagingType, setPackagingType] = useState<PackagingType | "">(
+    dish?.packagingType ?? "bowl_biodegradable",
+  );
   const [available, setAvailable] = useState(dish?.available ?? true);
   const [errors, setErrors] = useState<Errors>({});
 
@@ -61,6 +68,9 @@ export function DishFormDialog({
 
     onSave({
       name: name.trim(),
+      description: description.trim(),
+      imageUrl: dish?.imageUrl ?? "",
+      packagingType: packagingType || null,
       category,
       price: Number(price),
       ecoPoints: Number(ecoPoints),
@@ -75,6 +85,8 @@ export function DishFormDialog({
     price: `${formId}-price`,
     ecoPoints: `${formId}-points`,
     material: `${formId}-material`,
+    description: `${formId}-description`,
+    packaging: `${formId}-packaging`,
   };
   const errorProps = (field: keyof Errors) =>
     errors[field]
@@ -132,6 +144,21 @@ export function DishFormDialog({
             />
           </FormField>
         </div>
+        <div className="sm:col-span-2">
+          <FormField
+            label="Descripción"
+            htmlFor={ids.description}
+            hint="Opcional. La ven los clientes en el menú."
+          >
+            <textarea
+              id={ids.description}
+              rows={2}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              className={`${fieldControlClasses} h-auto resize-none py-2`}
+            />
+          </FormField>
+        </div>
         <FormField label="Categoría" htmlFor={ids.category}>
           <select
             id={ids.category}
@@ -178,6 +205,27 @@ export function DishFormDialog({
             className={fieldControlClasses}
             {...errorProps("ecoPoints")}
           />
+        </FormField>
+        <FormField
+          label="Tipo de envase"
+          htmlFor={ids.packaging}
+          hint="Cada unidad con envase suma un envase compostable."
+        >
+          <select
+            id={ids.packaging}
+            value={packagingType}
+            onChange={(event) =>
+              setPackagingType(event.target.value as PackagingType | "")
+            }
+            className={fieldControlClasses}
+          >
+            <option value="">Sin envase</option>
+            {packagingTypes.map((type) => (
+              <option key={type} value={type}>
+                {packagingLabels[type]}
+              </option>
+            ))}
+          </select>
         </FormField>
         <FormField
           label="Empaque eco"

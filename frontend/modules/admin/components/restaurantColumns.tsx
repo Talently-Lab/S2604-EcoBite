@@ -2,12 +2,12 @@ import { formatNumber } from "@/shared/lib/format";
 import { EntityCell, StatusPill, type Column } from "@/shared/ui/dashboard";
 import { IconStorefront } from "@/shared/ui/icons";
 import { formatJoinedAt, restaurantStatusConfig } from "../lib/restaurants";
-import type { ManagedRestaurant } from "../types";
+import type { CatalogRestaurant } from "@/shared/types/restaurant";
 
 export function RestaurantNameCell({
   restaurant,
 }: {
-  restaurant: ManagedRestaurant;
+  restaurant: CatalogRestaurant;
 }) {
   return (
     <EntityCell
@@ -20,7 +20,7 @@ export function RestaurantNameCell({
 
 export function getRestaurantColumns(
   coverageZones: string[],
-): Column<ManagedRestaurant>[] {
+): Column<CatalogRestaurant>[] {
   return [
     {
       key: "name",

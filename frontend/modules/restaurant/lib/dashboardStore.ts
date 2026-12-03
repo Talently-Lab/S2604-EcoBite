@@ -1,10 +1,5 @@
 import { createMockStore } from "@/shared/lib/createMockStore";
-import { mockDishes, mockMaterials } from "../data/mockDashboard";
-
-export const useDishes = createMockStore(
-  "ecobite-restaurant-dishes",
-  mockDishes,
-);
+import { mockMaterials } from "../data/mockDashboard";
 
 /** Eco packaging inventory of the logged-in restaurant (mock, UI only). */
 export const useMaterials = createMockStore(

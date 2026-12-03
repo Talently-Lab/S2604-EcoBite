@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, type ReactNode } from "react";
 import { restaurantDashboardRoutes } from "@/shared/config/routes";
 import {
   DashboardShell,
@@ -10,7 +12,8 @@ import {
   IconRecycle,
   IconUsers,
 } from "@/shared/ui/icons";
-import { mockRestaurantProfile } from "../data/mockDashboard";
+import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
+import { rehydrateSharedStores, useCatalogStore } from "@/shared/stores";
 
 const navGroups: DashboardNavGroup[] = [
   {
@@ -55,11 +58,22 @@ export function RestaurantDashboardLayout({
 }: {
   children: ReactNode;
 }) {
+  const restaurantName = useCatalogStore(
+    (state) =>
+      state.restaurants.find(
+        (restaurant) => restaurant.id === MOCK_PORTAL_RESTAURANT_ID,
+      )?.name ?? "Mi restaurante",
+  );
+
+  useEffect(() => {
+    rehydrateSharedStores();
+  }, []);
+
   return (
     <DashboardShell
       workspace="Portal restaurante"
       navGroups={navGroups}
-      profile={{ name: mockRestaurantProfile.name, role: "Restaurante" }}
+      profile={{ name: restaurantName, role: "Restaurante" }}
     >
       {children}
     </DashboardShell>

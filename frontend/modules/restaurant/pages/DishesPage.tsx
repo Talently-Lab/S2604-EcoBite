@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { formatMoney } from "@/shared/lib/format";
 import {
   ConfirmDialog,
@@ -14,7 +15,6 @@ import {
   StatGrid,
   Toolbar,
   dashboardButton,
-  useToast,
   type Column,
 } from "@/shared/ui/dashboard";
 import {
@@ -28,8 +28,10 @@ import {
 } from "@/shared/ui/icons";
 import { AvailabilityToggle } from "../components/AvailabilityToggle";
 import { DishFormDialog, dishCategories } from "../components/DishFormDialog";
-import { nextId, useDishes, useMaterials } from "../lib/dashboardStore";
-import type { Dish, DishCategory } from "../types";
+import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
+import { useDishesStore, type DishValues } from "@/shared/stores";
+import type { Dish, DishCategory } from "@/shared/types/dish";
+import { useMaterials } from "../lib/dashboardStore";
 
 type AvailabilityFilter = "all" | "available" | "soldOut";
 type CategoryFilter = DishCategory | "all";
@@ -49,9 +51,12 @@ const categoryOptions: { value: CategoryFilter; label: string }[] = [
 type FormState = Dish | null | undefined;
 
 export function DishesPage() {
-  const [dishes, setDishes] = useDishes();
+  const allDishes = useDishesStore((state) => state.dishes);
+  const addDish = useDishesStore((state) => state.addDish);
+  const updateDish = useDishesStore((state) => state.updateDish);
+  const setDishAvailability = useDishesStore((state) => state.setAvailability);
+  const removeDish = useDishesStore((state) => state.removeDish);
   const [materials] = useMaterials();
-  const showToast = useToast();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
@@ -60,6 +65,14 @@ export function DishesPage() {
 
   const materialName = (id: number | null) =>
     materials.find((material) => material.id === id)?.name;
+
+  const dishes = useMemo(
+    () =>
+      allDishes.filter(
+        (dish) => dish.restaurantId === MOCK_PORTAL_RESTAURANT_ID,
+      ),
+    [allDishes],
+  );
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -77,39 +90,28 @@ export function DishesPage() {
     (dish) => dish.materialId !== null,
   ).length;
 
-  function saveDish(values: Omit<Dish, "id">) {
+  function saveDish(values: DishValues) {
     if (formDish) {
-      const id = formDish.id;
-      setDishes((previous) =>
-        previous.map((dish) => (dish.id === id ? { ...values, id } : dish)),
-      );
-      showToast("Platillo actualizado");
+      updateDish(formDish.id, values);
+      toast.success("Platillo actualizado");
     } else {
-      setDishes((previous) => [
-        { ...values, id: nextId(previous) },
-        ...previous,
-      ]);
-      showToast("Platillo agregado al menú");
+      addDish(MOCK_PORTAL_RESTAURANT_ID, values);
+      toast.success("Platillo agregado al menú");
     }
     setFormDish(undefined);
   }
 
   function toggleAvailability(dish: Dish, available: boolean) {
-    setDishes((previous) =>
-      previous.map((item) =>
-        item.id === dish.id ? { ...item, available } : item,
-      ),
-    );
-    showToast(
+    setDishAvailability(dish.id, available);
+    toast.success(
       `${dish.name}: ${available ? "disponible" : "marcado como agotado"}`,
     );
   }
 
   function confirmDelete() {
     if (!deleting) return;
-    const { id, name } = deleting;
-    setDishes((previous) => previous.filter((dish) => dish.id !== id));
-    showToast(`${name} eliminado del menú`);
+    removeDish(deleting.id);
+    toast.success(`${deleting.name} eliminado del menú`);
     setDeleting(null);
   }
 

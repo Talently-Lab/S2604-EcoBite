@@ -7,7 +7,6 @@ import { routes } from "@/shared/config/routes";
 import { getInitials } from "@/shared/lib/format";
 import { IconClose, IconLogout, IconMenu } from "@/shared/ui/icons";
 import { Logo } from "@/shared/ui/Logo";
-import { Toaster } from "@/shared/ui/dashboard";
 
 export type DashboardNavItem = {
   href: string;
@@ -201,7 +200,6 @@ export function DashboardShell({
           </main>
         </div>
       </div>
-      <Toaster />
     </>
   );
 }

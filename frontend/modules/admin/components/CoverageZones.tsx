@@ -1,14 +1,14 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import {
   ConfirmDialog,
   dashboardButton,
   fieldControlClasses,
-  useToast,
 } from "@/shared/ui/dashboard";
 import { IconClose, IconPin, IconPlus } from "@/shared/ui/icons";
-import { useRestaurantsStore } from "../stores/restaurantsStore";
+import { useCatalogStore } from "@/shared/stores";
 import { useSettingsStore } from "../stores/settingsStore";
 
 /** Zones are saved right away (no draft), each change shows a toast. */
@@ -16,8 +16,7 @@ export function CoverageZones() {
   const zones = useSettingsStore((state) => state.coverageZones);
   const addZone = useSettingsStore((state) => state.addZone);
   const removeZone = useSettingsStore((state) => state.removeZone);
-  const restaurants = useRestaurantsStore((state) => state.restaurants);
-  const showToast = useToast();
+  const restaurants = useCatalogStore((state) => state.restaurants);
   const inputId = useId();
 
   const [newZone, setNewZone] = useState("");
@@ -41,13 +40,13 @@ export function CoverageZones() {
     addZone(zone);
     setNewZone("");
     setError(null);
-    showToast(`${zone} agregado a la cobertura`);
+    toast.success(`${zone} agregado a la cobertura`);
   }
 
   function remove(zone: string) {
     removeZone(zone);
     setRemoving(null);
-    showToast(`${zone} quitado de la cobertura`);
+    toast.success(`${zone} quitado de la cobertura`);
   }
 
   function requestRemove(zone: string) {

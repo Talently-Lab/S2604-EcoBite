@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { StatusTone } from "@/shared/ui/dashboard";
 import { IconCheck, IconPause, IconRestore } from "@/shared/ui/icons";
-import type { ManagedRestaurant, RestaurantStatus } from "../types";
+import type { CatalogRestaurant, RestaurantStatus } from "@/shared/types/restaurant";
 
 export const restaurantStatusConfig: Record<
   RestaurantStatus,
@@ -53,7 +53,7 @@ export const restaurantStatuses = Object.keys(
 ) as RestaurantStatus[];
 
 export const countByStatus = (
-  restaurants: ManagedRestaurant[],
+  restaurants: CatalogRestaurant[],
   status: RestaurantStatus,
 ) => restaurants.filter((restaurant) => restaurant.status === status).length;
 
