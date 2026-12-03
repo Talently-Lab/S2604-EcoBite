@@ -176,6 +176,16 @@ export function IconRecycle(props: IconProps) {
   );
 }
 
+/** One person: the user's account. */
+export function IconUser(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="8.2" r="3.7" />
+      <path d="M4.8 20c.7-3.9 3.6-6.3 7.2-6.3s6.5 2.4 7.2 6.3" />
+    </Base>
+  );
+}
+
 /** Two people. */
 export function IconUsers(props: IconProps) {
   return (
