@@ -1,94 +1,121 @@
 "use client";
 
-import type { ChangeEvent, FormEvent } from "react";
-import { PrimaryButton, TextButton } from "@/shared/ui/Button";
-import { cuisineOptions, packagingOptions, sealOptions } from "../lib/filters";
+import {
+  cuisineOptions,
+  packagingOptions,
+  sealOptions,
+  toggleFilter,
+} from "../lib/filters";
 
 type FilterPanelProps = {
+  id: string;
   filters: string[];
   onFiltersChange: (filters: string[]) => void;
+  /** Hidden below `lg` unless the mobile toggle opened it. */
+  isOpenOnMobile: boolean;
 };
 
-type CheckboxGroupProps = {
-  title: string;
-  options: { value: string; label: string }[];
-  filters: string[];
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-};
+type Option = { value: string; label: string };
 
-function CheckboxGroup({ title, options, filters, onChange }: CheckboxGroupProps) {
+const chip =
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-line-soft bg-surface px-3.5 py-1.5 text-body-small font-semibold text-ink-2 transition-colors select-none hover:border-forest-2 hover:text-forest has-checked:border-forest-2 has-checked:bg-mint-pale has-checked:text-forest has-focus-visible:shadow-focus";
+
+function ChipGroup({
+  legend,
+  options,
+  type,
+  name,
+  isChecked,
+  onChange,
+}: {
+  legend: string;
+  options: Option[];
+  type: "checkbox" | "radio";
+  name: string;
+  isChecked: (value: string) => boolean;
+  onChange: (value: string, checked: boolean) => void;
+}) {
   return (
-    <div className="mb-4">
-      <h4 className="text-label text-ink mb-2">{title}</h4>
-      <div className="space-y-2">
+    <fieldset>
+      <legend className="mb-2.5 text-label text-ink">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
         {options.map((option) => (
-          <label key={option.value} className="flex items-center gap-3 cursor-pointer group">
+          <label key={option.value} className={chip}>
             <input
-              type="checkbox"
-              className="sr-only peer"
-              checked={filters.includes(option.value)}
-              onChange={onChange}
+              type={type}
+              name={name}
               value={option.value}
+              checked={isChecked(option.value)}
+              onChange={(event) => onChange(option.value, event.target.checked)}
+              className="sr-only"
             />
-            <div className="w-5 h-5 border-2 border-line rounded flex items-center justify-center peer-checked:bg-eco-700 peer-checked:border-eco-700 peer-checked:p-1 transition-colors"></div>
-            <span className="text-body-small text-ink-2 group-hover:text-ink transition-colors">{option.label}</span>
+            {option.label}
           </label>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }
 
-export function FilterPanel({ filters, onFiltersChange }: FilterPanelProps) {
-  function applyFilters(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // TODO: send the filters to the backend once the endpoint supports them.
-  }
-
-  const handleCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
-    const { value, checked } = event.target;
-
-    // An exclusive seal filter is active: checkboxes are locked until filters are cleared.
-    if (sealOptions.some((seal) => filters.includes(seal.value))) return;
-
-    onFiltersChange(checked ? [...filters, value] : filters.filter((item) => item !== value));
-  };
+export function FilterPanel({
+  id,
+  filters,
+  onFiltersChange,
+  isOpenOnMobile,
+}: FilterPanelProps) {
+  // TODO: send the filters to the backend once the endpoint supports them.
+  const hasFilters = filters.length > 0;
+  const toggle = (value: string, checked: boolean) =>
+    onFiltersChange(toggleFilter(filters, value, checked));
 
   return (
-    <form className="hidden md:flex flex-col border border-line rounded-sm w-55 h-fit p-5" onSubmit={applyFilters}>
-      <h2 className="text-title-3">Filtros</h2>
-      <div className="flex flex-col">
-        <CheckboxGroup title="Tipo de comida" options={cuisineOptions} filters={filters} onChange={handleCheckbox} />
-        <CheckboxGroup title="Tipo de envase" options={packagingOptions} filters={filters} onChange={handleCheckbox} />
-
-        {/* Single choice: picking a seal replaces the other filters. */}
-        <div className="mb-5">
-          <h4 className="text-label text-ink mb-2">Sello de sustentabilidad</h4>
-          <div className="space-y-2">
-            {sealOptions.map((option) => (
-              <label key={option.value} className="flex items-center gap-3 cursor-pointer group">
-                <input
-                  type="radio"
-                  name="seal"
-                  className="sr-only peer"
-                  onChange={() => onFiltersChange([option.value])}
-                  checked={filters.includes(option.value)}
-                  value={option.value}
-                />
-                <div className="w-5 h-5 border-2 border-line rounded-full flex items-center justify-center peer-checked:bg-eco-700 transition-colors">
-                  <div className="w-2.5 h-2.5 bg-black rounded-full opacity-0 peer-checked:opacity-100 transition-opacity"></div>
-                </div>
-                <span className="text-sm text-gray-600 group-hover:text-gray-900 transition-colors">{option.label}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="w-full space-y-2">
-          <PrimaryButton id="applyFilters" type="submit" text="Aplicar filtros" className="w-full" />
-          <TextButton id="clearFiltersPanel" type="button" text="Limpiar filtros" className="w-full" onClick={() => onFiltersChange([])} />
-        </div>
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className={`${isOpenOnMobile ? "block" : "hidden"} rounded-lg border border-line-soft bg-surface p-5 lg:sticky lg:top-24 lg:block`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={`${id}-title`} className="text-title-3 text-forest">
+          Filtros
+        </h2>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => onFiltersChange([])}
+            className="rounded-sm text-label text-terracotta transition-colors hover:text-terracotta-700 focus-visible:shadow-focus focus-visible:outline-none"
+          >
+            Limpiar
+          </button>
+        )}
       </div>
-    </form>
+
+      <div className="mt-5 flex flex-col gap-6">
+        <ChipGroup
+          legend="Tipo de comida"
+          options={cuisineOptions}
+          type="checkbox"
+          name="cuisine"
+          isChecked={(value) => filters.includes(value)}
+          onChange={toggle}
+        />
+        <ChipGroup
+          legend="Tipo de envase"
+          options={packagingOptions}
+          type="checkbox"
+          name="packaging"
+          isChecked={(value) => filters.includes(value)}
+          onChange={toggle}
+        />
+        {/* Single choice: picking a seal replaces the other filters. */}
+        <ChipGroup
+          legend="Sello de sustentabilidad"
+          options={sealOptions}
+          type="radio"
+          name="seal"
+          isChecked={(value) => filters.includes(value)}
+          onChange={(value) => onFiltersChange([value])}
+        />
+      </div>
+    </section>
   );
 }

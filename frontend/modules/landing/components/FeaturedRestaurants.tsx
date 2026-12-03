@@ -3,8 +3,19 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { IconArrowRight, IconCargoBike, IconClock, IconLeaf } from "@/shared/ui/icons";
-import { landingSections, routes } from "@/shared/config/routes";
+import {
+  IconArrowRight,
+  IconCargoBike,
+  IconClock,
+  IconLeaf,
+} from "@/shared/ui/icons";
+import { USE_MOCKS } from "@/shared/config/env";
+import {
+  landingSections,
+  restaurantDetailRoute,
+  routes,
+} from "@/shared/config/routes";
+import { useCatalogStore } from "@/shared/stores";
 import {
   featuredRestaurants,
   restaurantFilters,
@@ -16,7 +27,9 @@ import { SectionHeading } from "./SectionHeading";
 export function FeaturedRestaurants() {
   const [filter, setFilter] = useState<RestaurantTag | "all">("all");
   const visible =
-    filter === "all" ? featuredRestaurants : featuredRestaurants.filter((r) => r.tags.includes(filter));
+    filter === "all"
+      ? featuredRestaurants
+      : featuredRestaurants.filter((r) => r.tags.includes(filter));
 
   return (
     <section
@@ -25,7 +38,11 @@ export function FeaturedRestaurants() {
       className="mx-auto max-w-295 px-6 py-24"
     >
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <SectionHeading id="restaurantes-title" title="Tu próximo favorito" highlight="está más cerca." />
+        <SectionHeading
+          id="restaurantes-title"
+          title="Tu próximo favorito"
+          highlight="está más cerca."
+        />
         <Link
           href={routes.explore}
           className="inline-flex items-center gap-2 font-semibold text-terracotta hover:text-terracotta-700"
@@ -34,8 +51,14 @@ export function FeaturedRestaurants() {
         </Link>
       </div>
 
-      <div role="group" aria-label="Filtrar restaurantes" className="mt-8 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-body-small font-semibold text-ink-3">Descubrí por:</span>
+      <div
+        role="group"
+        aria-label="Filtrar restaurantes"
+        className="mt-8 flex flex-wrap items-center gap-2"
+      >
+        <span className="mr-1 text-body-small font-semibold text-ink-3">
+          Descubrí por:
+        </span>
         {restaurantFilters.map((option) => {
           const active = option.value === filter;
           return (
@@ -72,6 +95,18 @@ export function FeaturedRestaurants() {
 }
 
 function RestaurantCard({ restaurant }: { restaurant: FeaturedRestaurant }) {
+  // TODO: with the API, match by id once the landing gets its restaurants from the backend.
+  const catalogId = useCatalogStore(
+    (state) =>
+      state.restaurants.find(
+        (item) =>
+          item.status === "active" &&
+          item.name.toLowerCase() === restaurant.name.toLowerCase(),
+      )?.id,
+  );
+  const menuHref =
+    USE_MOCKS && catalogId ? restaurantDetailRoute(catalogId) : routes.explore;
+
   return (
     <article className="group h-full overflow-hidden rounded-[18px] border border-line-soft/60 bg-white shadow-[0_6px_20px_rgba(35,58,41,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(35,58,41,0.11)]">
       <div className="relative h-52 overflow-hidden bg-sage">
@@ -107,7 +142,7 @@ function RestaurantCard({ restaurant }: { restaurant: FeaturedRestaurant }) {
             −{restaurant.co2SavedGrams} g CO₂ / pedido
           </span>
           <Link
-            href={routes.explore}
+            href={menuHref}
             className="inline-flex items-center gap-1 text-label text-terracotta hover:text-terracotta-700"
             aria-label={`Ver menú de ${restaurant.name}`}
           >

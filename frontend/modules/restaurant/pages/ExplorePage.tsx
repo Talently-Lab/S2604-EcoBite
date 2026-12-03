@@ -1,71 +1,113 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { routes } from "@/shared/config/routes";
-import { RestaurantsProvider } from "../context/RestaurantsContext";
-import { RestaurantList } from "../components/RestaurantList";
+import { useMemo, useState } from "react";
+import { IconSettings } from "@/shared/ui/icons";
 import { FilterPanel } from "../components/FilterPanel";
-import { sortOptions } from "../lib/filters";
+import { RestaurantList } from "../components/RestaurantList";
+import { ALL_FILTER, sortAndFilter, sortOptions } from "../lib/filters";
+import { useExploreRestaurants } from "../lib/restaurantData";
 import type { SortOption } from "../types";
+
+const FILTER_PANEL_ID = "explore-filters";
 
 export function ExplorePage() {
   const [sortBy, setSortBy] = useState<SortOption>("name");
   const [filters, setFilters] = useState<string[]>([]);
+  const [areFiltersOpen, setAreFiltersOpen] = useState(false);
+  const { restaurants, loading, error } = useExploreRestaurants();
+
+  const visibleRestaurants = useMemo(
+    () => sortAndFilter(restaurants, sortBy, filters),
+    [restaurants, sortBy, filters],
+  );
+  const count = visibleRestaurants.length;
+  const activeFilters = filters.filter(
+    (filter) => filter !== ALL_FILTER,
+  ).length;
 
   return (
-    <div className="flex flex-col gap-4 items-center px-20 w-full max-md:px-5">
-      <div className="flex flex-col w-full py-7 md:space-y-2">
-        <div className="hidden md:flex text-body">
-          <Link href={routes.home} className="hover:text-eco-700">Inicio</Link>
-          <p>/</p>
-          <Link href={routes.explore} className="hover:text-eco-700">Explorar</Link>
-        </div>
-        <h1 className="text-title-1 max-md:text-[26px] max-md:whitespace-nowrap font-display">
-          Restaurantes eco-friendly
+    <div className="mx-auto w-full max-w-295 px-6 py-10">
+      <header>
+        <p className="text-footer tracking-[0.08em] text-eco-700 uppercase">
+          Explorar · Palermo, Recoleta y Belgrano
+        </p>
+        <h1 className="mt-2 font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] font-bold tracking-tight text-balance text-forest">
+          Restaurantes eco-friendly{" "}
+          <span className="text-terracotta">cerca tuyo.</span>
         </h1>
-      </div>
+        <p className="mt-3 max-w-150 text-body text-ink-2">
+          Locales con envases compostables y entregas de bajas emisiones. Elegí
+          uno y mirá su menú.
+        </p>
+      </header>
 
-      {/* Mobile filters and sorting */}
-      <div className="md:hidden flex">
-        <div>
-          <button className="w-[40%] h-full"></button>
-        </div>
-        <div className="relative">
-          <select
-            name="sort"
-            id="sortMobile"
-            defaultValue=""
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="w-full h-full appearance-none text-body-small font-sans font-bold py-3.5 px-6 rounded-sm text-center border-3 border-ink"
-          >
-            <option value="" disabled>Ordenar</option>
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value} className="text-ink">{option.label}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="flex w-full justify-start gap-10">
-        <FilterPanel filters={filters} onFiltersChange={setFilters} />
-
-        <div className="w-full h-full flex flex-col items-center justify-center gap-5.5">
-          <div className="border-line bg-eco-700 hidden md:flex justify-between w-full px-5 py-3 rounded-md text-white">
-            <h3>24 locales</h3>
-            <label htmlFor="sort">
-              Ordenar:
-              <select name="sort" id="sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)}>
+      <div className="mt-8 grid gap-6 lg:grid-cols-[260px_1fr] lg:items-start lg:gap-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:col-start-2 lg:row-start-1">
+          <p aria-live="polite" className="text-body-small text-ink-2">
+            {loading ? (
+              "Buscando locales…"
+            ) : (
+              <>
+                <strong className="font-semibold text-ink">{count}</strong>{" "}
+                {count === 1 ? "local" : "locales"}
+              </>
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAreFiltersOpen((open) => !open)}
+              aria-expanded={areFiltersOpen}
+              aria-controls={FILTER_PANEL_ID}
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-line-soft bg-surface px-3.5 text-body-small font-semibold text-ink transition-colors hover:border-eco-700 hover:bg-eco-100 hover:text-eco-700 active:bg-eco-200 focus-visible:shadow-focus focus-visible:outline-none lg:hidden"
+            >
+              <IconSettings size={18} />
+              {areFiltersOpen ? "Ocultar filtros" : "Filtros"}
+              {activeFilters > 0 && (
+                <span className="min-w-5 rounded-pill bg-terracotta px-1.5 text-center text-footer text-white">
+                  <span className="sr-only">(activos: </span>
+                  {activeFilters}
+                  <span className="sr-only">)</span>
+                </span>
+              )}
+            </button>
+            <label className="flex items-center gap-2 text-body-small text-ink-2">
+              <span className="max-sm:sr-only">Ordenar por</span>
+              <select
+                value={sortBy}
+                onChange={(event) =>
+                  setSortBy(event.target.value as SortOption)
+                }
+                className="h-10 rounded-md border border-line-soft bg-surface px-3 text-body-small text-ink focus:border-eco-700 focus:shadow-focus-input focus:outline-none"
+              >
                 {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value} className="text-ink">{option.label}</option>
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
-          <RestaurantsProvider>
-            <RestaurantList filters={filters} sortBy={sortBy} onClearFilters={() => setFilters([])} />
-          </RestaurantsProvider>
         </div>
+
+        <aside className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <FilterPanel
+            id={FILTER_PANEL_ID}
+            filters={filters}
+            onFiltersChange={setFilters}
+            isOpenOnMobile={areFiltersOpen}
+          />
+        </aside>
+
+        <section aria-label="Resultados" className="lg:col-start-2">
+          <RestaurantList
+            restaurants={visibleRestaurants}
+            loading={loading}
+            error={error}
+            hasFilters={activeFilters > 0}
+            onClearFilters={() => setFilters([])}
+          />
+        </section>
       </div>
     </div>
   );
