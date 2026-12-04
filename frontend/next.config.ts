@@ -4,6 +4,7 @@ import {
   restaurantDashboardRoutes,
   routes,
 } from "./shared/config/routes";
+import { routeAliases } from "./shared/config/redirects";
 
 const nextConfig: NextConfig = {
   async redirects() {
@@ -20,6 +21,8 @@ const nextConfig: NextConfig = {
         destination: adminDashboardRoutes.overview,
         permanent: false,
       },
+      // Typical aliases (/inicio, /registro…) so they don't end in the 404.
+      ...routeAliases.map((alias) => ({ ...alias, permanent: false })),
     ];
   },
 };
