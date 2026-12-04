@@ -1,30 +1,41 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { mockRestaurants } from "../data/mockAdmin";
+import { mockCatalogRestaurants } from "@/shared/mocks/restaurants";
 import type {
-  ManagedRestaurant,
+  CatalogRestaurant,
   RestaurantFormValues,
   RestaurantStatus,
-} from "../types";
+} from "@/shared/types/restaurant";
 
-type RestaurantsState = {
-  restaurants: ManagedRestaurant[];
+type CatalogState = {
+  restaurants: CatalogRestaurant[];
   addRestaurant: (values: RestaurantFormValues) => void;
   updateRestaurant: (id: number, values: RestaurantFormValues) => void;
   setStatus: (id: number, status: RestaurantStatus) => void;
 };
 
-const nextId = (restaurants: ManagedRestaurant[]) =>
+const nextId = (restaurants: CatalogRestaurant[]) =>
   restaurants.reduce((max, restaurant) => Math.max(max, restaurant.id), 0) + 1;
 
-export const useRestaurantsStore = create<RestaurantsState>()(
+const newRestaurantDefaults = {
+  rating: 0,
+  co2PerOrderGrams: 300,
+  sustainabilityBadge: "ecoFriendly",
+  packagingType: "compostable",
+  cuisine: "",
+  description: "",
+  address: "",
+} satisfies Partial<CatalogRestaurant>;
+
+export const useCatalogStore = create<CatalogState>()(
   persist(
     (set) => ({
-      restaurants: mockRestaurants,
+      restaurants: mockCatalogRestaurants,
       addRestaurant: (values) =>
         set(({ restaurants }) => ({
           restaurants: [
             {
+              ...newRestaurantDefaults,
               ...values,
               id: nextId(restaurants),
               status: "active",
@@ -48,7 +59,8 @@ export const useRestaurantsStore = create<RestaurantsState>()(
         })),
     }),
     {
-      name: "ecobite-admin-restaurants",
+      name: "ecobite-catalog",
+      version: 1,
       partialize: ({ restaurants }) => ({ restaurants }),
       skipHydration: true,
     },

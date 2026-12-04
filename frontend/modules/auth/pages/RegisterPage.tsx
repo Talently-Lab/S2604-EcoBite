@@ -1,9 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { restaurantDashboardRoutes, routes } from "@/shared/config/routes";
+import { useRouter, useSearchParams } from "next/navigation";
+import { USE_MOCKS } from "@/shared/config/env";
+import {
+  restaurantDashboardRoutes,
+  routes,
+  safeNextPath,
+  withNextParam,
+} from "@/shared/config/routes";
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
 import { FormError } from "../components/FormError";
@@ -21,7 +27,16 @@ import type { UserRole } from "../types";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterContent />
+    </Suspense>
+  );
+}
+
+function RegisterContent() {
   const router = useRouter();
+  const next = safeNextPath(useSearchParams().get("next"));
   const [role, setRole] = useState<UserRole>("usuario");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -80,10 +95,12 @@ export function RegisterPage() {
     });
     setIsLoading(false);
 
-    if (result.success) {
-      router.push(routes.login);
-    } else {
+    if (!result.success) {
       setError(result.error);
+    } else if (USE_MOCKS) {
+      router.replace(next ?? routes.account);
+    } else {
+      router.push(withNextParam(routes.login, next));
     }
   }
 
@@ -189,7 +206,7 @@ export function RegisterPage() {
       <p className="mt-6 text-sm text-stone-600">
         ¿Ya tenés cuenta?{" "}
         <Link
-          href={routes.login}
+          href={withNextParam(routes.login, next)}
           className="font-medium text-emerald-800 hover:underline"
         >
           Iniciá sesión

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   ConfirmDialog,
   DataTable,
@@ -9,7 +10,6 @@ import {
   SelectFilter,
   Toolbar,
   dashboardButton,
-  useToast,
 } from "@/shared/ui/dashboard";
 import { IconPlus } from "@/shared/ui/icons";
 import { RestaurantFormDialog } from "../components/RestaurantFormDialog";
@@ -23,13 +23,9 @@ import {
   restaurantStatusConfig,
   restaurantStatuses,
 } from "../lib/restaurants";
-import { useRestaurantsStore } from "../stores/restaurantsStore";
+import { useCatalogStore } from "@/shared/stores";
 import { useSettingsStore } from "../stores/settingsStore";
-import type {
-  ManagedRestaurant,
-  RestaurantFormValues,
-  RestaurantStatus,
-} from "../types";
+import type { CatalogRestaurant, RestaurantFormValues, RestaurantStatus } from "@/shared/types/restaurant";
 
 type StatusFilter = RestaurantStatus | "all";
 
@@ -41,23 +37,22 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
   })),
 ];
 
-type FormState = ManagedRestaurant | null | undefined;
+type FormState = CatalogRestaurant | null | undefined;
 
 export function AdminRestaurantsPage() {
-  const restaurants = useRestaurantsStore((state) => state.restaurants);
-  const addRestaurant = useRestaurantsStore((state) => state.addRestaurant);
-  const updateRestaurant = useRestaurantsStore(
+  const restaurants = useCatalogStore((state) => state.restaurants);
+  const addRestaurant = useCatalogStore((state) => state.addRestaurant);
+  const updateRestaurant = useCatalogStore(
     (state) => state.updateRestaurant,
   );
-  const setStatus = useRestaurantsStore((state) => state.setStatus);
+  const setStatus = useCatalogStore((state) => state.setStatus);
   const coverageZones = useSettingsStore((state) => state.coverageZones);
-  const showToast = useToast();
 
   const [query, setQuery] = useState("");
   const [status, setStatusFilter] = useState<StatusFilter>("all");
   const [zone, setZone] = useState("all");
   const [formRestaurant, setFormRestaurant] = useState<FormState>(undefined);
-  const [suspending, setSuspending] = useState<ManagedRestaurant | null>(null);
+  const [suspending, setSuspending] = useState<CatalogRestaurant | null>(null);
 
   // Zones in use plus coverage zones, so restaurants left outside coverage can still be filtered.
   const zoneOptions = useMemo(() => {
@@ -86,18 +81,18 @@ export function AdminRestaurantsPage() {
   function saveRestaurant(values: RestaurantFormValues) {
     if (formRestaurant) {
       updateRestaurant(formRestaurant.id, values);
-      showToast("Restaurante actualizado");
+      toast.success("Restaurante actualizado");
     } else {
       addRestaurant(values);
-      showToast(`${values.name} dado de alta`);
+      toast.success(`${values.name} dado de alta`);
     }
     setFormRestaurant(undefined);
   }
 
-  function activate(restaurant: ManagedRestaurant) {
+  function activate(restaurant: CatalogRestaurant) {
     const wasPending = restaurant.status === "pending";
     setStatus(restaurant.id, "active");
-    showToast(
+    toast.success(
       wasPending
         ? `${restaurant.name} aprobado y dado de alta`
         : `${restaurant.name} reactivado`,
@@ -107,7 +102,7 @@ export function AdminRestaurantsPage() {
   function confirmSuspend() {
     if (!suspending) return;
     setStatus(suspending.id, "suspended");
-    showToast(`${suspending.name} dado de baja`);
+    toast.success(`${suspending.name} dado de baja`);
     setSuspending(null);
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { formatMoney } from "@/shared/lib/format";
 import {
   ConfirmDialog,
@@ -13,21 +14,17 @@ import {
   StatGrid,
   Toolbar,
   dashboardButton,
-  useToast,
   type Column,
 } from "@/shared/ui/dashboard";
-import { IconCargoBike, IconCheck, IconClock, IconEye, IconReceipt, IconStorefront } from "@/shared/ui/icons";
+import { transportOptions } from "@/shared/lib/delivery";
+import { formatOrderDate, orderStatusLabels } from "@/shared/lib/orders";
+import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
+import { useOrdersStore } from "@/shared/stores";
+import type { Order, OrderStatus } from "@/shared/types/order";
+import { IconCargoBike, IconCheck, IconClock, IconEye, IconReceipt } from "@/shared/ui/icons";
+import { OrderStatusBadge } from "@/shared/ui/OrderStatusBadge";
 import { OrderDetailDialog } from "../components/OrderDetailDialog";
-import { OrderStatusBadge, type OrderStatus } from "../components/OrderStatusBadge";
-import {
-  formatOrderDate,
-  getNextStatus,
-  getOrderTotal,
-  nextStepLabels,
-  orderStatusLabels,
-} from "../lib/orders";
-import { useRestaurantOrders } from "../lib/ordersStore";
-import type { Order } from "../types";
+import { getNextStatus, nextStepLabels } from "../lib/orders";
 
 type StatusFilter = OrderStatus | "all";
 
@@ -37,8 +34,16 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
 ];
 
 export function RestaurantOrdersPage() {
-  const [orders, setOrders] = useRestaurantOrders();
-  const showToast = useToast();
+  const allOrders = useOrdersStore((state) => state.orders);
+  const setOrderStatus = useOrdersStore((state) => state.setStatus);
+  // Only the orders of the logged-in restaurant (simulated), newest first.
+  const orders = useMemo(
+    () =>
+      allOrders
+        .filter((order) => order.restaurantId === MOCK_PORTAL_RESTAURANT_ID)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [allOrders],
+  );
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -58,20 +63,20 @@ export function RestaurantOrdersPage() {
   const countBy = (value: OrderStatus) => orders.filter((order) => order.status === value).length;
 
   function updateStatus(id: string, newStatus: OrderStatus) {
-    setOrders((previous) => previous.map((order) => (order.id === id ? { ...order, status: newStatus } : order)));
+    setOrderStatus(id, newStatus);
   }
 
   function advance(order: Order) {
     const next = getNextStatus(order.status);
     if (!next) return;
     updateStatus(order.id, next);
-    showToast(`Pedido #${order.id}: ${orderStatusLabels[next].toLowerCase()}`);
+    toast.success(`Pedido #${order.id}: ${orderStatusLabels[next].toLowerCase()}`);
   }
 
   function confirmCancel() {
     if (!cancellingId) return;
     updateStatus(cancellingId, "cancelled");
-    showToast(`Pedido #${cancellingId} cancelado`);
+    toast.success(`Pedido #${cancellingId} cancelado`);
     setCancellingId(null);
   }
 
@@ -102,9 +107,9 @@ export function RestaurantOrdersPage() {
       key: "delivery",
       header: "Entrega",
       cell: (order) => (
-        <span className="inline-flex items-center gap-1.5 text-ink-2">
-          {order.deliveryMethod === "bike" ? <IconCargoBike size={16} /> : <IconStorefront size={16} />}
-          {order.deliveryMethod === "bike" ? "Bicicleta" : "Retiro"}
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-2">
+          <IconCargoBike size={16} />
+          {transportOptions[order.transport].label}
         </span>
       ),
     },
@@ -113,7 +118,7 @@ export function RestaurantOrdersPage() {
       key: "total",
       header: "Total",
       align: "right",
-      cell: (order) => <span className="font-semibold">{formatMoney(getOrderTotal(order))}</span>,
+      cell: (order) => <span className="font-semibold">{formatMoney(order.total)}</span>,
     },
   ];
 
@@ -134,7 +139,7 @@ export function RestaurantOrdersPage() {
           emphasis={countBy("pending") > 0 ? "warning" : "default"}
         />
         <StatCard label="En preparación" value={countBy("preparing")} icon={<IconReceipt />} />
-        <StatCard label="Listos" value={countBy("ready")} hint="Para retirar o enviar" icon={<IconCargoBike />} />
+        <StatCard label="Listos" value={countBy("ready")} hint="Esperan al repartidor" icon={<IconCargoBike />} />
         <StatCard label="Entregados" value={countBy("delivered")} icon={<IconCheck />} />
       </StatGrid>
 

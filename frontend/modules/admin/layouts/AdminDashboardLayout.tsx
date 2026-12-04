@@ -9,17 +9,17 @@ import {
 import { IconGrid, IconSettings, IconStorefront } from "@/shared/ui/icons";
 import { mockAdminProfile } from "../data/mockAdmin";
 import { countByStatus } from "../lib/restaurants";
-import { useRestaurantsStore } from "../stores/restaurantsStore";
+import { rehydrateSharedStores, useCatalogStore } from "@/shared/stores";
 import { useSettingsStore } from "../stores/settingsStore";
 
 export function AdminDashboardLayout({ children }: { children: ReactNode }) {
-  const pendingCount = useRestaurantsStore(({ restaurants }) =>
+  const pendingCount = useCatalogStore(({ restaurants }) =>
     countByStatus(restaurants, "pending"),
   );
 
   // Load the saved data after the first render (see usePersistHydrated).
   useEffect(() => {
-    void useRestaurantsStore.persist.rehydrate();
+    rehydrateSharedStores();
     void useSettingsStore.persist.rehydrate();
   }, []);
 

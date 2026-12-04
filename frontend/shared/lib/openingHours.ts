@@ -3,8 +3,14 @@ function toMinutes(time: string): number {
   return hours * 60 + minutes;
 }
 
-/** Whether a restaurant is open at `now`, supporting schedules that cross midnight. */
-export function isOpenNow(openingTime: string, closingTime: string, now = new Date()): boolean {
+/**
+ * Whether a restaurant is open at `now`, supporting schedules that cross midnight.
+ */
+export function isOpenNow(
+  openingTime: string,
+  closingTime: string,
+  now = new Date(),
+): boolean {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const opening = toMinutes(openingTime);
   const closing = toMinutes(closingTime);

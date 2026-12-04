@@ -1,12 +1,6 @@
-/** Role values expected by the backend. */
-export type UserRole = "usuario" | "restaurante";
+import type { UserRole } from "@/shared/types/session";
 
-export interface User {
-  id?: string | number;
-  name: string;
-  role: UserRole;
-  email: string;
-}
+export type { UserRole };
 
 export type RegisterData = {
   name: string;

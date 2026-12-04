@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { Toaster } from "@/shared/ui/Toaster";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -30,6 +31,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-canvas flex flex-col">
         {children}
+        <Toaster />
       </body>
     </html>
   );

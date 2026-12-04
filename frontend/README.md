@@ -10,6 +10,7 @@
 | [Tailwind CSS](https://tailwindcss.com)      | 4       | Estilos, con los tokens de diseño definidos en `app/globals.css` |
 | [Motion](https://motion.dev)                 | 14      | Animaciones y transiciones entre páginas                         |
 | [Zustand](https://zustand.docs.pmnd.rs)      | 5       | Estado compartido (stores por módulo, persistencia mock)         |
+| [Sonner](https://sonner.emilkowal.ski)       | 2       | Avisos (toasts) de toda la app                                   |
 | [ESLint](https://eslint.org)                 | 9       | Linter (`eslint-config-next`)                                    |
 | `next/font`                                  | —       | Tipografías Bricolage Grotesque y DM Sans                        |
 
@@ -20,15 +21,20 @@ El frontend es un **monolito modular**: el código se agrupa por **dominio de ne
 ```
 app/            Solo rutas de Next.js. Cada page.tsx / layout.tsx re-exporta desde un módulo.
 modules/        Un módulo por dominio de negocio.
-  auth/         Login, registro y usuario actual.
-  restaurant/   Exploración de restaurantes y portal del restaurante.
-  orders/       Pedidos (incluye la gestión de pedidos del restaurante).
+  auth/         Login y registro.
+  account/      Cuenta del cliente: impacto, historial de pedidos y datos personales.
+  restaurant/   Exploración y detalle de restaurantes, y portal del restaurante.
+  orders/       Pedidos: checkout, confirmación y gestión de pedidos del restaurante.
   admin/        Panel de administración: supervisión de restaurantes y ajustes de la plataforma.
   landing/      Página de inicio.
 shared/         Código reutilizable entre módulos.
   config/       Rutas de la app (routes.ts) y variables de entorno (env.ts).
-  layout/       Header, footer, layout del sitio y shell de los dashboards.
-  lib/          Helpers genéricos (formato de números, hidratación de stores, store mock temporal).
+  layout/       Header, carrito, footer, layout del sitio, protección de rutas y shell de los dashboards.
+  lib/          Helpers (formato, envío y CO₂, pedidos, hidratación de stores, store mock temporal).
+  stores/       Stores de Zustand compartidos (sesión, catálogo, platos, carrito, pedidos).
+  services/     Servicios compartidos (cierre de sesión, datos del perfil).
+  types/        Tipos de dominio compartidos.
+  mocks/        Datos mock de los stores compartidos.
   ui/           Componentes de UI genéricos (botones, inputs, logo, íconos, piezas de dashboard).
 ```
 
@@ -54,7 +60,7 @@ El proyecto usa **[pnpm](https://pnpm.io)**. Si no lo tienes, sigue las instrucc
 
 ```bash
 pnpm install              # instalar dependencias
-cp .env.example .env      # configurar NEXT_PUBLIC_API_URL con la URL del backend
+cp .env.example .env      # NEXT_PUBLIC_API_URL (backend) y NEXT_PUBLIC_USE_MOCKS (true = datos mock)
 pnpm dev                  # servidor de desarrollo en http://localhost:3000
 pnpm build                # build de producción
 pnpm start                # servir el build de producción

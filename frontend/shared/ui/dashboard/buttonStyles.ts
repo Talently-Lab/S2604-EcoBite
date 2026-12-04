@@ -4,10 +4,10 @@ const base = `inline-flex items-center justify-center gap-2 rounded-md px-4 h-10
 
 export const dashboardButton = {
   primary: `${base} bg-eco-700 text-white hover:bg-eco-800 active:bg-eco-900`,
-  outline: `${base} border border-line-soft bg-surface text-ink hover:border-eco-700 hover:text-eco-700`,
-  ghost: `${base} text-ink-2 hover:bg-surface-alt hover:text-ink`,
+  outline: `${base} border border-line-soft bg-surface text-ink hover:border-eco-700 hover:bg-eco-100 hover:text-eco-700 active:bg-eco-200`,
+  ghost: `${base} text-ink-2 hover:bg-surface-alt hover:text-ink active:bg-line-soft`,
   danger: `${base} bg-danger text-white hover:bg-danger-hover active:bg-danger-active`,
   /** Square icon-only button; always pair with an aria-label. */
-  icon: `inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-alt hover:text-ink ${focus}`,
-  iconDanger: `inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-danger-bg hover:text-danger ${focus}`,
+  icon: `inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-alt hover:text-ink active:bg-line-soft ${focus}`,
+  iconDanger: `inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-danger-bg hover:text-danger active:bg-danger/15 ${focus}`,
 } as const;
