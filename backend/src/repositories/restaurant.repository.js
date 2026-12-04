@@ -126,14 +126,123 @@ export async function getRestaurants() {
     };
   });
 }
-//obtener el restaurante por id
+// Obtener el restaurante por ID
 export async function getRestaurantById(id) {
   const [rows] = await db.query(
-    `SELECT * FROM restaurantes WHERE id = ?`,
+    `SELECT
+      r.*,
+
+      COALESCE(impacto.co2_total_ahorrado, 0)
+        AS co2_total_ahorrado,
+
+      COALESCE(envases.cantidad_total_envases, 0)
+        AS cantidad_total_envases,
+
+      COALESCE(envases.envases_biodegradables, 0)
+        AS envases_biodegradables_entregados,
+
+      COALESCE(envases.envases_compostables, 0)
+        AS envases_compostables_entregados,
+
+      COALESCE(envases.envases_reutilizables, 0)
+        AS envases_reutilizables_entregados
+
+    FROM restaurantes r
+
+    LEFT JOIN (
+      SELECT
+        p.restaurante_id,
+        SUM(e.co2_ahorrado_kg) AS co2_total_ahorrado
+      FROM pedidos p
+      INNER JOIN entregas e
+        ON e.pedido_id = p.id
+      WHERE p.estado_pedido = 'entregado'
+      GROUP BY p.restaurante_id
+    ) impacto
+      ON impacto.restaurante_id = r.id
+
+    LEFT JOIN (
+      SELECT
+        p.restaurante_id,
+
+        SUM(env.cantidad_envases)
+          AS cantidad_total_envases,
+
+        SUM(
+          CASE
+            WHEN env.tipo_envase_id = 1
+            THEN env.cantidad_envases
+            ELSE 0
+          END
+        ) AS envases_biodegradables,
+
+        SUM(
+          CASE
+            WHEN env.tipo_envase_id = 2
+            THEN env.cantidad_envases
+            ELSE 0
+          END
+        ) AS envases_compostables,
+
+        SUM(
+          CASE
+            WHEN env.tipo_envase_id = 3
+            THEN env.cantidad_envases
+            ELSE 0
+          END
+        ) AS envases_reutilizables
+
+      FROM pedidos p
+      INNER JOIN envases env
+        ON env.pedido_id = p.id
+      WHERE p.estado_pedido = 'entregado'
+      GROUP BY p.restaurante_id
+    ) envases
+      ON envases.restaurante_id = r.id
+
+    WHERE r.id = ?`,
     [id]
   );
 
-  return rows[0];
+  if (!rows[0]) return null;
+
+  // Obtener horarios del restaurante
+  const [horariosRows] = await db.query(
+    `SELECT
+      dia_semana,
+      hora_apertura,
+      hora_cierre
+    FROM horarios_restaurante
+    WHERE restaurante_id = ?
+    ORDER BY dia_semana ASC`,
+    [id]
+  );
+
+  return {
+    ...rows[0],
+
+    co2_total_ahorrado: Number(
+      rows[0].co2_total_ahorrado
+    ),
+
+    cantidad_total_envases: Number(
+      rows[0].cantidad_total_envases
+    ),
+
+    envases_biodegradables_entregados: Number(
+      rows[0].envases_biodegradables_entregados
+    ),
+
+    envases_compostables_entregados: Number(
+      rows[0].envases_compostables_entregados
+    ),
+
+    envases_reutilizables_entregados: Number(
+      rows[0].envases_reutilizables_entregados
+    ),
+
+    horarios: horariosRows
+  };
 }
 
 export async function getRestaurantByUserId(userId) {

@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireRestaurant } from "../middleware/requireRestaurant.js";
-import { createOrderController, getOrderDetailController, updateOrderStatusController, getRestaurantOrdersController } from "../controllers/order.controllers.js";
+import { createOrderController, getOrderDetailController, updateOrderStatusController, getRestaurantOrdersController,cancelOrderController } from "../controllers/order.controllers.js";
 import { getMyOrdersController } from "../controllers/order-history.controllers.js";
 
 const router = Router();
@@ -19,6 +19,8 @@ router.get(
   requireRestaurant,
   getRestaurantOrdersController
 );
+// Cancelar un pedido del usuario autenticado
+router.patch("/:id/cancel", requireAuth, cancelOrderController);
 
 // Actualizar el estado de un pedido
 router.patch(

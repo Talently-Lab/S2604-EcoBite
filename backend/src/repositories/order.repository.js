@@ -1,6 +1,4 @@
-
 import db from "../config/db.js";
-
 
 export async function crearPedidos({
   usuarioId,
@@ -18,14 +16,35 @@ export async function crearPedidos({
     let totalCompra = 0;
     let distanciaTotalKm = 0;
     let co2TotalAhorradoKg = 0;
+    let cantidadTotalEnvases = 0;
 
     for (const pedido of pedidos) {
       const {
-       restauranteId,
-  restauranteNombre,
-  productos,
-  impactoCO2,
+        restauranteId,
+        restauranteNombre,
+        productos,
+        impactoCO2,
       } = pedido;
+
+      // Obtener el transporte y su costo desde el factor usado para calcular el CO2.
+      const [factores] = await connection.query(
+        `SELECT tipo_transporte_ecobite, costo_envio
+         FROM factores_co2
+         WHERE id = ? AND activo = 1
+         LIMIT 1`,
+        [impactoCO2.factor_co2_id]
+      );
+
+      if (factores.length === 0) {
+        throw new Error("No existe un factor activo para ese transporte");
+      }
+
+      const tipoTransporte = factores[0].tipo_transporte_ecobite;
+      const costoEnvio = Number(factores[0].costo_envio);
+
+      if (!Number.isFinite(costoEnvio) || costoEnvio < 0) {
+        throw new Error("El costo de envío configurado no es válido");
+      }
 
       // 1. Obtener los productos desde la base de datos.
       const ids = [
@@ -125,16 +144,21 @@ export async function crearPedidos({
         }
       }
 
-      totalPedido = Number(totalPedido.toFixed(2));
+      // Calcular subtotal de productos y sumar el envío.
+      const subtotalProductos = Number(totalPedido.toFixed(2));
 
-      const envases = [...envasesPorTipo.values()];
-
-      const cantidadTotalEnvases = envases.reduce(
-        (total, envase) =>
-          total + envase.cantidad_envases,
-        0
+      totalPedido = Number(
+        (subtotalProductos + costoEnvio).toFixed(2)
       );
 
+  const envases = [...envasesPorTipo.values()];
+
+const cantidadEnvasesPedido = envases.reduce(
+  (total, envase) => total + Number(envase.cantidad_envases),
+  0
+);
+
+cantidadTotalEnvases += cantidadEnvasesPedido;
       // 4. Crear el pedido.
       const [pedidoResult] = await connection.query(
         `INSERT INTO pedidos
@@ -144,14 +168,16 @@ export async function crearPedidos({
             direccion_entrega,
             estado_pedido,
             total_pedido,
+            costo_envio,
             grupo_pedido_id
           )
-          VALUES (?, ?, ?, 'pendiente', ?, ?)`,
+          VALUES (?, ?, ?, 'pendiente', ?, ?, ?)`,
         [
           usuarioId,
           restauranteId,
           direccionEntrega,
           totalPedido,
+          costoEnvio,
           grupoPedidoId,
         ]
       );
@@ -246,6 +272,10 @@ export async function crearPedidos({
         restaurante_nombre: restauranteNombre,
         direccion_entrega: direccionEntrega,
         estado_pedido: "pendiente",
+
+        subtotal_productos: subtotalProductos,
+        costo_envio: costoEnvio,
+        tipo_transporte: tipoTransporte,
         total_pedido: totalPedido,
 
         productos: detalles,
@@ -260,16 +290,18 @@ export async function crearPedidos({
         },
 
         envases,
-        cantidad_total_envases: cantidadTotalEnvases,
-        plasticos_evitados_unidades: cantidadTotalEnvases,
+       cantidad_total_envases: cantidadEnvasesPedido,
+        plasticos_evitados_unidades: cantidadEnvasesPedido,
       };
 
       pedidosCreados.push(pedidoCreado);
 
       totalCompra += totalPedido;
+
       distanciaTotalKm += Number(
         impactoCO2.distancia_km
       );
+
       co2TotalAhorradoKg += Number(
         impactoCO2.co2_ahorrado_kg
       );
@@ -283,6 +315,8 @@ export async function crearPedidos({
         grupo_pedido_id: grupoPedidoId,
         cantidad_pedidos: pedidosCreados.length,
         total_compra: Number(totalCompra.toFixed(2)),
+        cantidad_total_envases: cantidadTotalEnvases,
+        plasticos_evitados_unidades: cantidadTotalEnvases,
         distancia_total_km: Number(
           distanciaTotalKm.toFixed(2)
         ),
@@ -314,6 +348,8 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
        p.direccion_entrega,
        p.estado_pedido,
        p.total_pedido,
+       p.costo_envio,
+       fc.tipo_transporte_ecobite AS tipo_transporte,
        p.fecha_pedido,
 
        dp.id AS detalle_id,
@@ -335,6 +371,8 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
        ON pr.id = dp.producto_id
      LEFT JOIN entregas e
        ON e.pedido_id = p.id
+     LEFT JOIN factores_co2 fc
+       ON fc.id = e.factor_co2_id
 
      WHERE p.usuario_id = ?
      ORDER BY p.fecha_pedido DESC, p.id DESC, dp.id ASC`,
@@ -352,8 +390,16 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
         restaurante_nombre: fila.restaurante_nombre,
         direccion_entrega: fila.direccion_entrega,
         estado_pedido: fila.estado_pedido,
+
+        subtotal_productos: Number(
+          (Number(fila.total_pedido) - Number(fila.costo_envio ?? 0)).toFixed(2)
+        ),
+        costo_envio: Number(fila.costo_envio ?? 0),
+        tipo_transporte: fila.tipo_transporte ?? null,
         total_pedido: Number(fila.total_pedido),
+
         fecha_pedido: fila.fecha_pedido,
+
         entrega: {
           distancia_km:
             fila.distancia_km == null
@@ -364,6 +410,7 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
               ? 0
               : Number(fila.co2_ahorrado_kg),
         },
+
         productos: [],
         envases: [],
         cantidad_total_envases: 0,
@@ -434,6 +481,7 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
     (total, pedido) => ({
       co2_ahorrado_kg:
         total.co2_ahorrado_kg + pedido.entrega.co2_ahorrado_kg,
+
       plasticos_evitados_unidades:
         total.plasticos_evitados_unidades +
         pedido.plasticos_evitados_unidades,
@@ -457,6 +505,7 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
   };
 }
 
+
 export async function obtenerDetallePedido(pedidoId, usuarioId) {
   // 1. Consultar el pedido, sus productos y su entrega.
   // No se unen envases aquí para evitar duplicar las líneas de productos.
@@ -469,6 +518,8 @@ export async function obtenerDetallePedido(pedidoId, usuarioId) {
        p.direccion_entrega,
        p.estado_pedido,
        p.total_pedido,
+       p.costo_envio,
+       fc.tipo_transporte_ecobite AS tipo_transporte,
        p.fecha_pedido,
 
        dp.id AS detalle_id,
@@ -490,6 +541,8 @@ export async function obtenerDetallePedido(pedidoId, usuarioId) {
        ON pr.id = dp.producto_id
      LEFT JOIN entregas e
        ON e.pedido_id = p.id
+     LEFT JOIN factores_co2 fc
+       ON fc.id = e.factor_co2_id
 
      WHERE p.id = ?
        AND p.usuario_id = ?
@@ -545,7 +598,14 @@ export async function obtenerDetallePedido(pedidoId, usuarioId) {
       restaurante_nombre: primeraFila.restaurante_nombre,
       direccion_entrega: primeraFila.direccion_entrega,
       estado_pedido: primeraFila.estado_pedido,
+
+      subtotal_productos: Number(
+        (Number(primeraFila.total_pedido) - Number(primeraFila.costo_envio ?? 0)).toFixed(2)
+      ),
+      costo_envio: Number(primeraFila.costo_envio ?? 0),
+      tipo_transporte: primeraFila.tipo_transporte ?? null,
       total_pedido: Number(primeraFila.total_pedido),
+
       fecha_pedido: primeraFila.fecha_pedido,
     },
 
@@ -578,7 +638,6 @@ export async function obtenerDetallePedido(pedidoId, usuarioId) {
 }
 
 
-
 export async function actualizarEstadoPedido({
   pedidoId,
   restauranteId,
@@ -589,7 +648,7 @@ export async function actualizarEstadoPedido({
   try {
     await connection.beginTransaction();
 
-    // comprobar que el pedido pertenece al restaurante.
+    // Comprobar que el pedido pertenece al restaurante.
     const [rows] = await connection.query(
       `SELECT id
        FROM pedidos
@@ -630,6 +689,7 @@ export async function actualizarEstadoPedido({
   }
 }
 
+
 export async function obtenerPedidosPorRestaurante(restauranteId) {
   const [filas] = await db.query(
     `SELECT
@@ -640,6 +700,8 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
        p.direccion_entrega,
        p.estado_pedido,
        p.total_pedido,
+       p.costo_envio,
+       fc.tipo_transporte_ecobite AS tipo_transporte,
        p.fecha_pedido,
 
        dp.id AS detalle_id,
@@ -661,6 +723,8 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
        ON pr.id = dp.producto_id
      LEFT JOIN entregas e
        ON e.pedido_id = p.id
+     LEFT JOIN factores_co2 fc
+       ON fc.id = e.factor_co2_id
 
      WHERE p.restaurante_id = ?
      ORDER BY p.fecha_pedido DESC, p.id DESC, dp.id ASC`,
@@ -678,8 +742,16 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
         restaurante_id: Number(fila.restaurante_id),
         direccion_entrega: fila.direccion_entrega,
         estado_pedido: fila.estado_pedido,
+
+        subtotal_productos: Number(
+          (Number(fila.total_pedido) - Number(fila.costo_envio ?? 0)).toFixed(2)
+        ),
+        costo_envio: Number(fila.costo_envio ?? 0),
+        tipo_transporte: fila.tipo_transporte ?? null,
         total_pedido: Number(fila.total_pedido),
+
         fecha_pedido: fila.fecha_pedido,
+
         entrega: {
           distancia_km:
             fila.distancia_km == null
@@ -690,6 +762,7 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
               ? 0
               : Number(fila.co2_ahorrado_kg),
         },
+
         productos: [],
       });
     }
@@ -706,4 +779,61 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
   }
 
   return Array.from(pedidosMap.values());
+}
+
+
+
+// Cancelar pedido desde el usuario
+export async function cancelarPedidoUsuario(pedidoId, usuarioId) {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Buscar el pedido y bloquearlo durante la transacción.
+    const [rows] = await connection.query(
+      `SELECT id, estado_pedido
+       FROM pedidos
+       WHERE id = ?
+         AND usuario_id = ?
+       FOR UPDATE`,
+      [pedidoId, usuarioId]
+    );
+
+    if (rows.length === 0) {
+      await connection.rollback();
+      return { notFound: true };
+    }
+
+    // Solo se pueden cancelar pedidos pendientes.
+    if (rows[0].estado_pedido !== "pendiente") {
+      await connection.rollback();
+      return {
+        notCancellable: true,
+        estadoActual: rows[0].estado_pedido,
+      };
+    }
+
+    await connection.query(
+      `UPDATE pedidos
+       SET estado_pedido = 'cancelado'
+       WHERE id = ?
+         AND usuario_id = ?`,
+      [pedidoId, usuarioId]
+    );
+
+    await connection.commit();
+
+    return {
+      pedido: {
+        id: Number(pedidoId),
+        estado_pedido: "cancelado",
+      },
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }

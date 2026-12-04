@@ -6,7 +6,9 @@ import { requireAdmin } from "../middleware/requireAdmin.js";
 import {
   getAllRestaurantsController,
   updateRestaurantStatusController,
-  updateRestaurantBadgeController
+  updateRestaurantBadgeController,
+  assignRestaurantCategoryController,
+  deleteRestaurantCategoryController
 } from "../controllers/admin.controllers.js";
 
 const router = Router();
@@ -26,6 +28,18 @@ router.patch(
 router.patch(
   "/restaurants/:id/badge",
   updateRestaurantBadgeController
+);
+
+// Asignar categoría a un restaurante
+router.patch(
+  "/restaurants/:id/category",
+  assignRestaurantCategoryController
+);
+
+// Eliminar categoría de un restaurante
+router.delete(
+  "/restaurants/:id/category",
+  deleteRestaurantCategoryController
 );
 
 export default router;
