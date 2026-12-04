@@ -8,6 +8,8 @@ import restaurantRoutes from "./src/routes/restaurant.routes.js";
 import productRoutes from "./src/routes/product.routes.js";
 import orderRoutes from "./src/routes/order.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";
+import transportRoutes from "./src/routes/transport.routes.js";
+import userRoutes from "./src/routes/user.routes.js";
 dotenv.config()
 
 const app = express();
@@ -26,6 +28,8 @@ app.use("/restaurants", restaurantRoutes);
 app.use("/products", productRoutes);
 app.use("/orders", orderRoutes);
 app.use("/admin", adminRoutes);
+app.use("/transports", transportRoutes);
+app.use("/users", userRoutes);
 app.get("/", (req, res) =>{
   res.json({
     message: "Ecobite V1 API",

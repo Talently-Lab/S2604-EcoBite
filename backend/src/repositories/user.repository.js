@@ -18,6 +18,26 @@ export async function findUserByEmail(email){
   return rows[0];
 }
 
+export async function findUserById(usuarioId) {
+  const [rows] = await db.query(
+    `SELECT
+      id,
+      nombre,
+      email,
+      avatar_url,
+      rol,
+      perfil_completado,
+      direccion,
+      latitud,
+      longitud
+    FROM users
+    WHERE id = ?`,
+    [usuarioId]
+  );
+
+  return rows[0];
+}
+
 export async function createUser({
   googleId,
   nombre,
@@ -57,3 +77,40 @@ export async function createUser({
   return rows[0];
 }
 
+export async function actualizarDireccionUsuario(
+  usuarioId,
+  direccion,
+  latitud,
+  longitud
+) {
+  const [result] = await db.query(
+    `UPDATE users
+     SET direccion = ?, latitud = ?, longitud = ?
+     WHERE id = ?`,
+    [direccion, latitud, longitud, usuarioId]
+  );
+
+  return result.affectedRows > 0;
+}
+
+export async function obtenerDireccionUsuario(usuarioId) {
+  const [rows] = await db.query(
+    `SELECT direccion, latitud, longitud
+     FROM users
+     WHERE id = ?`,
+    [usuarioId]
+  );
+
+  return rows[0];
+}
+
+export async function actualizarNombreUsuario(usuarioId, nombre) {
+  const [result] = await db.query(
+    `UPDATE users
+     SET nombre = ?
+     WHERE id = ?`,
+    [nombre, usuarioId]
+  );
+
+  return result.affectedRows > 0;
+}

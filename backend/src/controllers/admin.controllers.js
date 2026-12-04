@@ -1,7 +1,9 @@
 import {
   getAllRestaurants,
   updateRestaurantStatus,
-  updateRestaurantBadge
+  updateRestaurantBadge,
+  assignRestaurantCategory,
+  deleteRestaurantCategory
 } from "../repositories/admin.repository.js";
 
 // Listar todos los restaurantes
@@ -138,6 +140,95 @@ export async function updateRestaurantBadgeController(req, res) {
 
     return res.status(500).json({
       message: "Error al actualizar los badges del restaurante"
+    });
+  }
+}
+
+
+// Asignar categoría a un restaurante
+export async function assignRestaurantCategoryController(req, res) {
+  try {
+    const { id } = req.params;
+    const { categoria_restaurante_id } = req.body;
+
+    // Validar ID del restaurante
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+      return res.status(400).json({
+        message: "ID de restaurante inválido",
+      });
+    }
+
+    // Validar ID de categoría
+    if (
+      !Number.isInteger(Number(categoria_restaurante_id)) ||
+      Number(categoria_restaurante_id) <= 0
+    ) {
+      return res.status(400).json({
+        message: "Debes enviar un ID de categoría válido",
+      });
+    }
+
+    const resultado = await assignRestaurantCategory(
+      Number(id),
+      Number(categoria_restaurante_id)
+    );
+
+    if (!resultado) {
+      return res.status(404).json({
+        message: "Restaurante no encontrado",
+      });
+    }
+
+    if (resultado.categoryNotFound) {
+      return res.status(404).json({
+        message: "Categoría de restaurante no encontrada",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Categoría asignada correctamente",
+      restaurante: resultado,
+    });
+
+  } catch (error) {
+    console.error("Error al asignar categoría:", error);
+
+    return res.status(500).json({
+      message: "Error al asignar la categoría al restaurante",
+    });
+  }
+}
+
+// Eliminar categoría de un restaurante
+export async function deleteRestaurantCategoryController(req, res) {
+  try {
+    const { id } = req.params;
+
+    // Validar ID del restaurante
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+      return res.status(400).json({
+        message: "ID de restaurante inválido",
+      });
+    }
+
+    const resultado = await deleteRestaurantCategory(Number(id));
+
+    if (!resultado) {
+      return res.status(404).json({
+        message: "Restaurante no encontrado",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Categoría eliminada del restaurante correctamente",
+      restaurante: resultado,
+    });
+
+  } catch (error) {
+    console.error("Error al eliminar categoría:", error);
+
+    return res.status(500).json({
+      message: "Error al eliminar la categoría del restaurante",
     });
   }
 }

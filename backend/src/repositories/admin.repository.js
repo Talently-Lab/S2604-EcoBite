@@ -168,3 +168,73 @@ export async function updateRestaurantBadge(restauranteId, badges) {
           : rows[0].badge_sustentabilidad
   };
 }
+
+// Asignar una categoría a un restaurante
+export async function assignRestaurantCategory(
+  restauranteId,
+  categoriaId
+) {
+  // Comprobar que la categoría exista
+  const [categorias] = await db.query(
+    `SELECT id, nombre
+     FROM categoria_restaurante
+     WHERE id = ?`,
+    [categoriaId]
+  );
+
+  if (categorias.length === 0) {
+    return { categoryNotFound: true };
+  }
+
+  // Comprobar que el restaurante exista
+  const [restaurantes] = await db.query(
+    `SELECT id
+     FROM restaurantes
+     WHERE id = ?`,
+    [restauranteId]
+  );
+
+  if (restaurantes.length === 0) {
+    return null;
+  }
+
+  // Asignar categoría
+  await db.query(
+    `UPDATE restaurantes
+     SET categoria_restaurante_id = ?
+     WHERE id = ?`,
+    [categoriaId, restauranteId]
+  );
+
+  return {
+    id: Number(restauranteId),
+    categoria_restaurante_id: Number(categoriaId),
+    categoria: categorias[0].nombre,
+  };
+}
+
+// Eliminar la categoría asignada a un restaurante
+export async function deleteRestaurantCategory(restauranteId) {
+  const [restaurantes] = await db.query(
+    `SELECT id
+     FROM restaurantes
+     WHERE id = ?`,
+    [restauranteId]
+  );
+
+  if (restaurantes.length === 0) {
+    return null;
+  }
+
+  await db.query(
+    `UPDATE restaurantes
+     SET categoria_restaurante_id = NULL
+     WHERE id = ?`,
+    [restauranteId]
+  );
+
+  return {
+    id: Number(restauranteId),
+    categoria_restaurante_id: null,
+  };
+}

@@ -1,6 +1,6 @@
 
 import { crearPedidoService } from "../services/order.service.js";
-import { obtenerDetallePedido, actualizarEstadoPedido, obtenerPedidosPorRestaurante } from "../repositories/order.repository.js";
+import { obtenerDetallePedido, actualizarEstadoPedido, obtenerPedidosPorRestaurante, cancelarPedidoUsuario } from "../repositories/order.repository.js";
 import { getRestaurantByUserId } from "../repositories/restaurant.repository.js";
 
 
@@ -100,6 +100,7 @@ export async function updateOrderStatusController(req, res) {
       "pendiente",
       "en preparacion",
       "listo",
+      "en camino",
       "entregado",
       "cancelado",
     ];
@@ -164,6 +165,47 @@ export async function getRestaurantOrdersController(req, res) {
 
     return res.status(500).json({
       message: "No se pudieron obtener los pedidos",
+    });
+  }
+}
+
+export async function cancelOrderController(req, res) {
+  const pedidoId = Number(req.params.id);
+
+  if (!Number.isInteger(pedidoId) || pedidoId <= 0) {
+    return res.status(400).json({
+      message: "ID de pedido inválido",
+    });
+  }
+
+  try {
+    const resultado = await cancelarPedidoUsuario(
+      pedidoId,
+      req.user.id
+    );
+
+    if (resultado.notFound) {
+      return res.status(404).json({
+        message: "Pedido no encontrado",
+      });
+    }
+
+    if (resultado.notCancellable) {
+      return res.status(409).json({
+        message: "Este pedido ya no se puede cancelar",
+        estado_actual: resultado.estadoActual,
+      });
+    }
+
+    return res.status(200).json({
+      message: "Pedido cancelado correctamente",
+      pedido: resultado.pedido,
+    });
+  } catch (error) {
+    console.error("Error al cancelar el pedido:", error);
+
+    return res.status(500).json({
+      message: "No se pudo cancelar el pedido",
     });
   }
 }
