@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listRestaurantsHandler,getMyRestaurantController ,getRestaurantDetails,getRestaurantMenuController, updateMyRestaurantProfileController, getMyRestaurantScheduleController, saveMyRestaurantScheduleController } from "../controllers/restaurant.controllers.js";
+import { listRestaurantsHandler,getMyRestaurantController ,getRestaurantDetails,getRestaurantMenuController, updateMyRestaurantProfileController, getMyRestaurantScheduleController, saveMyRestaurantScheduleController,actualizarZonaRestauranteController } from "../controllers/restaurant.controllers.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireRestaurant } from "../middleware/requireRestaurant.js";
 
@@ -29,6 +29,14 @@ router.put(
   requireRestaurant,
   saveMyRestaurantScheduleController
 );
+
+router.patch(
+  "/me/zone",
+  requireAuth,
+  requireRestaurant,
+  actualizarZonaRestauranteController
+);
+
 // Obtener los detalles del restaurante por su id
 router.get("/:id", getRestaurantDetails);
 

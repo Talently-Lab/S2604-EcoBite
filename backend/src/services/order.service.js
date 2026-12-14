@@ -8,6 +8,10 @@ export async function crearPedidoService({
   direccionEntrega,
   tipoTransporte,
   pedidos,
+  zonaId,
+  telefonoContacto,
+  medioPago,
+  notasEntrega,
 }) {
   // 1. Validar la dirección.
   if (
@@ -27,7 +31,31 @@ export async function crearPedidoService({
   if (!tipoTransporte || typeof tipoTransporte !== "string") {
     throw new Error("El tipo de transporte es obligatorio");
   }
+  
+if (!Number.isInteger(Number(zonaId)) || Number(zonaId) <= 0) {
+  throw new Error("La zona seleccionada no es válida");
+}
 
+const mediosPagoPermitidos = ["card", "mercadopago", "cash"];
+
+if (!mediosPagoPermitidos.includes(medioPago)) {
+  throw new Error("El medio de pago no es válido");
+}
+
+if (
+  notasEntrega !== undefined &&
+  notasEntrega !== null &&
+  typeof notasEntrega !== "string"
+) {
+  throw new Error("Las notas de entrega deben ser texto");
+}
+    if (
+  telefonoContacto !== undefined &&
+  telefonoContacto !== null &&
+  typeof telefonoContacto !== "string"
+) {
+  throw new Error("El teléfono de contacto debe ser texto");
+}
   // 4. Agrupar los productos por restaurante.
   // Si un restaurante aparece varias veces, se combinan sus productos.
   const pedidosAgrupados = new Map();
@@ -134,7 +162,11 @@ export async function crearPedidoService({
   // 9. Crear todos los pedidos en una única transacción.
   return crearPedidos({
     usuarioId,
-    direccionEntrega: direccionEntrega.trim(),
-    pedidos: pedidosPreparados,
+  direccionEntrega: direccionEntrega.trim(),
+  pedidos: pedidosPreparados,
+  zonaId: Number(zonaId),
+  telefonoContacto: telefonoContacto?.trim() || null,
+  medioPago,
+  notasEntrega: notasEntrega?.trim() || null,
   });
 }

@@ -100,6 +100,7 @@ export async function loginUser({
   }
 }
 
+
 export async function registerUser({
   name,
   email,
@@ -115,13 +116,35 @@ export async function registerUser({
       email,
       role,
     });
+
     return { success: true };
   }
 
-  // The backend API uses Spanish field names (`nombre`, `rol`, `direccion`).
-  return postAuth(
+  const result = await postAuth(
     "/auth/register",
-    { nombre: name, email, password, rol: role, direccion: address },
+    {
+      nombre: name,
+      email,
+      password,
+      rol: role,
+      ...(role === "restaurante" && address
+        ? { direccion: address }
+        : {}),
+    },
     "No pudimos crear la cuenta",
   );
+
+  if (!result.success) return result;
+
+  try {
+    const user = await getCurrentUser();
+    useSessionStore.getState().signIn(user);
+
+    return { success: true };
+  } catch {
+    return {
+      success: false,
+      error: "La cuenta se creó, pero no pudimos cargar tu sesión",
+    };
+  }
 }

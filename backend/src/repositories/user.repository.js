@@ -114,3 +114,91 @@ export async function actualizarNombreUsuario(usuarioId, nombre) {
 
   return result.affectedRows > 0;
 }
+
+export async function updateUserGoogleId(userId, googleId) {
+  await db.query(
+    "UPDATE users SET google_id = ? WHERE id = ?",
+    [googleId, userId]
+  );
+}
+export async function actualizarTelefonoUsuario(usuarioId, telefono) {
+  await db.query(
+    `UPDATE users
+     SET telefono = ?
+     WHERE id = ?`,
+    [telefono, usuarioId]
+  );
+
+  return true;
+}
+
+
+export async function actualizarPerfilUsuario(usuarioId, datos) {
+  const camposPermitidos = {
+    nombre: datos.nombre,
+    telefono: datos.telefono,
+    direccion: datos.direccion,
+    latitud: datos.latitud,
+    longitud: datos.longitud
+  };
+
+  const campos = Object.entries(camposPermitidos)
+    .filter(([, valor]) => valor !== undefined);
+
+  if (campos.length === 0) {
+    return false;
+  }
+
+  const columnas = campos
+    .map(([campo]) => `${campo} = ?`)
+    .join(", ");
+
+  const valores = campos.map(([, valor]) => valor);
+
+  const [result] = await db.query(
+    `UPDATE users SET ${columnas} WHERE id = ?`,
+    [...valores, usuarioId]
+  );
+
+  return result.affectedRows > 0;
+}
+
+export async function actualizarZonaUsuario(usuarioId, zonaId) {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [zonas] = await connection.query(
+      `SELECT id
+       FROM zonas_cobertura
+       WHERE id = ?`,
+      [zonaId]
+    );
+
+    if (zonas.length === 0) {
+      await connection.rollback();
+      return { zonaNotFound: true };
+    }
+
+    await connection.query(
+      `DELETE FROM usuario_zonas
+       WHERE usuario_id = ?`,
+      [usuarioId]
+    );
+
+    await connection.query(
+      `INSERT INTO usuario_zonas (usuario_id, zona_id)
+       VALUES (?, ?)`,
+      [usuarioId, zonaId]
+    );
+
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}

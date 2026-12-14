@@ -6,6 +6,7 @@ import {
 import {
   findUserByGoogleId,
   findUserByEmail,
+  updateUserGoogleId,
   createUser
 } from "../repositories/user.repository.js";
 import { createRestaurant } from "../repositories/restaurant.repository.js";
@@ -15,6 +16,12 @@ import {
   generateToken,
   generateRegistrationToken
 } from "../services/jwt.service.js";
+
+import {
+  accessTokenCookieOptions,
+  registrationTokenCookieOptions,
+  clearCookieOptions,
+} from "../config/cookie.config.js";
 
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
@@ -37,44 +44,54 @@ export async function googleCallback(req, res) {
     }
 
     const googleUser = await getGoogleUser(code);
-
     const googleId = googleUser.id;
 
+    const frontendUrl = process.env.FRONTEND_URL.replace(/\/$/, "");
 
-    const user = await findUserByGoogleId(googleId);
+    // 1. Buscar usuario por Google ID
+    let user = await findUserByGoogleId(googleId);
 
+    // 2. Si no existe, buscar por email
+    if (!user) {
+      const existingUser = await findUserByEmail(googleUser.email);
+
+      if (existingUser) {
+        // 3. Verificar que Google haya confirmado el email
+        if (!googleUser.verified_email) {
+          return res.status(403).json({
+            message: "No se pudo verificar el email de Google"
+          });
+        }
+
+        // 4. Vincular la cuenta existente con Google
+        await updateUserGoogleId(existingUser.id, googleId);
+
+        user = await findUserByGoogleId(googleId);
+      }
+    }
+
+    // 5. Si el usuario existe, iniciar sesión
     if (user) {
       const token = generateToken(user);
 
-      res.cookie("access_token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: 3600000
-      });
+      res.cookie("access_token", token, accessTokenCookieOptions);
 
-      return res.redirect(
-        `${process.env.FRONTEND_URL}/`
-      );
+      return res.redirect(`${frontendUrl}/`);
     }
 
-// new user
-    const registrationToken =
-      generateRegistrationToken(googleUser);
+    // 6. Si es un usuario nuevo, solicitar completar el registro
+    const registrationToken = generateRegistrationToken(googleUser);
 
-    res.cookie("registration_token", registrationToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 1200000
-    });
-
-    return res.redirect(
-      `${process.env.FRONTEND_URL}/crear-cuenta`
+    res.cookie(
+      "registration_token",
+      registrationToken,
+      registrationTokenCookieOptions
     );
 
+    return res.redirect(`${frontendUrl}/register`);
+
   } catch (error) {
-    console.error(error);
+    console.error("Error en Google Callback:", error);
 
     return res.status(500).json({
       message: "Error al autenticar con Google"
@@ -206,19 +223,9 @@ export async function completeRegistration(req, res) {
     const token = generateToken(user);
 
 
-    res.clearCookie("registration_token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict"
-    });
+    res.clearCookie("registration_token", clearCookieOptions);
 
-
-    res.cookie("access_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 3600000
-    });
+    res.cookie("access_token", token, accessTokenCookieOptions);
 
 
     return res.status(201).json({
@@ -305,12 +312,7 @@ export async function register(req, res) {
 
     const token = generateToken(user);
 
-    res.cookie("access_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 3600000
-    });
+    res.cookie("access_token", token, accessTokenCookieOptions); 
 
     return res.status(201).json({
       message: "Cuenta creada correctamente"
@@ -355,12 +357,7 @@ export async function login(req, res) {
 
     const token = generateToken(user);
 
-    res.cookie("access_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 3600000
-    });
+    res.cookie("access_token", token, accessTokenCookieOptions);
 
     return res.json({
       message: "Login exitoso"
@@ -374,16 +371,11 @@ export async function login(req, res) {
     });
   }
 }
-
 export function logout(req, res) {
-  res.clearCookie("access_token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict"
-  });
+  res.clearCookie("access_token", clearCookieOptions);
 
-  res.json({
-    message: "Logout successful"
+  return res.json({
+    message: "Logout exitoso"
   });
 }
 

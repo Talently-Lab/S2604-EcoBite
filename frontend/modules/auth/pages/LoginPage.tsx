@@ -1,9 +1,14 @@
+
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { routes, safeNextPath, withNextParam } from "@/shared/config/routes";
+import {
+  routes,
+  safeNextPath,
+  withNextParam,
+} from "@/shared/config/routes";
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
 import { FormError } from "../components/FormError";
@@ -21,6 +26,7 @@ export function LoginPage() {
 function LoginContent() {
   const router = useRouter();
   const next = safeNextPath(useSearchParams().get("next"));
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -31,28 +37,43 @@ function LoginContent() {
     setError("");
 
     if (!email.trim() || !password) {
-      return setError("Completá tu email y contraseña");
+      setError("Completá tu email y contraseña");
+      return;
     }
 
     setIsLoading(true);
-    const result = await loginUser({ email: email.trim(), password });
-    setIsLoading(false);
 
-    if (result.success) {
+    try {
+      const result = await loginUser({
+        email: email.trim(),
+        password,
+      });
+
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
       router.replace(next ?? routes.account);
-    } else {
-      setError(result.error);
+    } catch (error) {
+      console.error("Error al iniciar sesión:", error);
+      setError("No se pudo conectar con el servidor. Intentá nuevamente.");
+    } finally {
+      setIsLoading(false);
     }
   }
 
   return (
     <>
       <h1 className="text-3xl font-bold">Iniciar sesión</h1>
+
       <p className="mt-2 mb-8 text-stone-600">
         Ingresá para seguir pidiendo comida que cuida el planeta.
       </p>
+
       <AuthForm onSubmit={handleSubmit}>
         <FormError message={error} />
+
         <AuthField
           label="Correo electrónico"
           name="email"
@@ -60,6 +81,7 @@ function LoginContent() {
           autoComplete="email"
           onChange={(e) => setEmail(e.target.value)}
         />
+
         <AuthField
           label="Contraseña"
           name="password"
@@ -67,10 +89,12 @@ function LoginContent() {
           autoComplete="current-password"
           onChange={(e) => setPassword(e.target.value)}
         />
+
         <SubmitButton disabled={isLoading}>
           {isLoading ? "Ingresando..." : "Iniciar sesión"}
         </SubmitButton>
       </AuthForm>
+
       <p className="mt-6 text-sm text-stone-600">
         ¿No tenés cuenta?{" "}
         <Link

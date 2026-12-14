@@ -1,4 +1,4 @@
-import { actualizarDireccionUsuario, obtenerDireccionUsuario, actualizarNombreUsuario } from "../repositories/user.repository.js";
+import { actualizarDireccionUsuario, obtenerDireccionUsuario, actualizarNombreUsuario,  actualizarTelefonoUsuario, actualizarPerfilUsuario, actualizarZonaUsuario } from "../repositories/user.repository.js";
 import { geocodeAddress } from "../services/geocoding.service.js";
 
 export async function actualizarDireccionController(req, res) {
@@ -125,6 +125,182 @@ export async function actualizarNombreController(req, res) {
 
     return res.status(500).json({
       message: "Error al actualizar el nombre"
+    });
+  }
+}
+
+export async function actualizarTelefonoController(req, res) {
+  try {
+    const usuarioId = req.user.id;
+    const { telefono } = req.body;
+
+    if (
+      typeof telefono !== "string" ||
+      !telefono.trim()
+    ) {
+      return res.status(400).json({
+        message: "El teléfono es obligatorio"
+      });
+    }
+
+    const telefonoNormalizado = telefono.trim();
+
+    if (telefonoNormalizado.length > 30) {
+      return res.status(400).json({
+        message: "El teléfono no puede superar los 30 caracteres"
+      });
+    }
+
+    await actualizarTelefonoUsuario(
+      usuarioId,
+      telefonoNormalizado
+    );
+
+    return res.status(200).json({
+      message: "Teléfono actualizado correctamente",
+      telefono: telefonoNormalizado
+    });
+
+  } catch (error) {
+    console.error("Error al actualizar teléfono:", error);
+
+    return res.status(500).json({
+      message: "Error al actualizar el teléfono"
+    });
+  }
+}
+
+export async function actualizarPerfilController(req, res) {
+  try {
+    const usuarioId = req.user.id;
+    const { nombre, telefono, direccion } = req.body;
+
+    const datos = {};
+
+    // Nombre
+    if (nombre !== undefined) {
+      if (typeof nombre !== "string" || !nombre.trim()) {
+        return res.status(400).json({
+          message: "El nombre no es válido"
+        });
+      }
+
+      const nombreNormalizado = nombre.trim();
+
+      if (nombreNormalizado.length < 2 || nombreNormalizado.length > 100) {
+        return res.status(400).json({
+          message: "El nombre debe tener entre 2 y 100 caracteres"
+        });
+      }
+
+      datos.nombre = nombreNormalizado;
+    }
+
+    // Teléfono
+    if (telefono !== undefined) {
+      if (typeof telefono !== "string" || !telefono.trim()) {
+        return res.status(400).json({
+          message: "El teléfono no es válido"
+        });
+      }
+
+      const telefonoNormalizado = telefono.trim();
+
+      if (telefonoNormalizado.length > 30) {
+        return res.status(400).json({
+          message: "El teléfono no puede superar los 30 caracteres"
+        });
+      }
+
+      datos.telefono = telefonoNormalizado;
+    }
+
+    // Dirección
+    if (direccion !== undefined) {
+      if (typeof direccion !== "string" || !direccion.trim()) {
+        return res.status(400).json({
+          message: "La dirección no es válida"
+        });
+      }
+
+      const direccionNormalizada = direccion.trim();
+      const coordenadas = await geocodeAddress(direccionNormalizada);
+
+      if (!coordenadas) {
+        return res.status(400).json({
+          message: "No se pudo encontrar la dirección"
+        });
+      }
+
+      datos.direccion = direccionNormalizada;
+      datos.latitud = coordenadas.latitud;
+      datos.longitud = coordenadas.longitud;
+    }
+
+    if (Object.keys(datos).length === 0) {
+      return res.status(400).json({
+        message: "No se recibieron campos para actualizar"
+      });
+    }
+
+    const actualizado = await actualizarPerfilUsuario(usuarioId, datos);
+
+    if (!actualizado) {
+      return res.status(404).json({
+        message: "Usuario no encontrado"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Perfil actualizado correctamente",
+      datos
+    });
+
+  } catch (error) {
+    console.error("Error al actualizar perfil:", error);
+
+    return res.status(500).json({
+      message: "Error al actualizar el perfil"
+    });
+  }
+}
+
+// Actualizar zona de cobertura del usuario
+export async function actualizarZonaUsuarioController(req, res) {
+  try {
+    const usuarioId = req.user.id;
+    const { zona_id } = req.body;
+
+    if (
+      !Number.isInteger(Number(zona_id)) ||
+      Number(zona_id) <= 0
+    ) {
+      return res.status(400).json({
+        message: "Debes seleccionar una zona válida"
+      });
+    }
+
+    const resultado = await actualizarZonaUsuario(
+      usuarioId,
+      Number(zona_id)
+    );
+
+    if (resultado.zonaNotFound) {
+      return res.status(404).json({
+        message: "Zona de cobertura no encontrada"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Zona de cobertura actualizada correctamente",
+      zona_id: Number(zona_id)
+    });
+
+  } catch (error) {
+    console.error("Error al actualizar la zona:", error);
+
+    return res.status(500).json({
+      message: "Error al actualizar la zona de cobertura"
     });
   }
 }

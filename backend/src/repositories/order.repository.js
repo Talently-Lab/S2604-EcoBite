@@ -1,9 +1,14 @@
+
 import db from "../config/db.js";
 
 export async function crearPedidos({
   usuarioId,
   direccionEntrega,
   pedidos,
+  zonaId,
+  telefonoContacto,
+  medioPago,
+  notasEntrega,
 }) {
   const connection = await db.getConnection();
 
@@ -151,14 +156,15 @@ export async function crearPedidos({
         (subtotalProductos + costoEnvio).toFixed(2)
       );
 
-  const envases = [...envasesPorTipo.values()];
+      const envases = [...envasesPorTipo.values()];
 
-const cantidadEnvasesPedido = envases.reduce(
-  (total, envase) => total + Number(envase.cantidad_envases),
-  0
-);
+      const cantidadEnvasesPedido = envases.reduce(
+        (total, envase) => total + Number(envase.cantidad_envases),
+        0
+      );
 
-cantidadTotalEnvases += cantidadEnvasesPedido;
+      cantidadTotalEnvases += cantidadEnvasesPedido;
+
       // 4. Crear el pedido.
       const [pedidoResult] = await connection.query(
         `INSERT INTO pedidos
@@ -166,16 +172,24 @@ cantidadTotalEnvases += cantidadEnvasesPedido;
             usuario_id,
             restaurante_id,
             direccion_entrega,
+            zona_id,
+            telefono_contacto,
+            medio_pago,
+            notas_entrega,
             estado_pedido,
             total_pedido,
             costo_envio,
             grupo_pedido_id
           )
-          VALUES (?, ?, ?, 'pendiente', ?, ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
         [
           usuarioId,
           restauranteId,
           direccionEntrega,
+          zonaId,
+          telefonoContacto,
+          medioPago,
+          notasEntrega,
           totalPedido,
           costoEnvio,
           grupoPedidoId,
@@ -271,6 +285,10 @@ cantidadTotalEnvases += cantidadEnvasesPedido;
         restaurante_id: Number(restauranteId),
         restaurante_nombre: restauranteNombre,
         direccion_entrega: direccionEntrega,
+        zona_id: zonaId,
+        telefono_contacto: telefonoContacto,
+        medio_pago: medioPago,
+        notas_entrega: notasEntrega,
         estado_pedido: "pendiente",
 
         subtotal_productos: subtotalProductos,
@@ -290,7 +308,7 @@ cantidadTotalEnvases += cantidadEnvasesPedido;
         },
 
         envases,
-       cantidad_total_envases: cantidadEnvasesPedido,
+        cantidad_total_envases: cantidadEnvasesPedido,
         plasticos_evitados_unidades: cantidadEnvasesPedido,
       };
 
@@ -311,21 +329,32 @@ cantidadTotalEnvases += cantidadEnvasesPedido;
     await connection.commit();
 
     return {
-      compra: {
-        grupo_pedido_id: grupoPedidoId,
-        cantidad_pedidos: pedidosCreados.length,
-        total_compra: Number(totalCompra.toFixed(2)),
-        cantidad_total_envases: cantidadTotalEnvases,
-        plasticos_evitados_unidades: cantidadTotalEnvases,
-        distancia_total_km: Number(
-          distanciaTotalKm.toFixed(2)
-        ),
-        co2_total_ahorrado_kg: Number(
-          co2TotalAhorradoKg.toFixed(5)
-        ),
-        pedidos: pedidosCreados,
-      },
-    };
+  compra: {
+    grupo_pedido_id: grupoPedidoId,
+    cantidad_pedidos: pedidosCreados.length,
+    total_compra: Number(totalCompra.toFixed(2)),
+
+    // Datos generales de la compra
+    direccion_entrega: direccionEntrega,
+    zona_id: zonaId,
+    telefono_contacto: telefonoContacto,
+    medio_pago: medioPago,
+    notas_entrega: notasEntrega,
+
+    // Impacto ambiental
+    cantidad_total_envases: cantidadTotalEnvases,
+    plasticos_evitados_unidades: cantidadTotalEnvases,
+    distancia_total_km: Number(
+      distanciaTotalKm.toFixed(2)
+    ),
+    co2_total_ahorrado_kg: Number(
+      co2TotalAhorradoKg.toFixed(5)
+    ),
+
+    // Pedidos individuales por restaurante
+    pedidos: pedidosCreados,
+  },
+};
 
   } catch (error) {
     await connection.rollback();
@@ -346,6 +375,10 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
        p.restaurante_id,
        r.nombre AS restaurante_nombre,
        p.direccion_entrega,
+       p.zona_id,
+       p.telefono_contacto,
+       p.medio_pago,
+       p.notas_entrega,
        p.estado_pedido,
        p.total_pedido,
        p.costo_envio,
@@ -389,6 +422,10 @@ export async function obtenerPedidosPorUsuario(usuarioId) {
         grupo_pedido_id: fila.grupo_pedido_id,
         restaurante_nombre: fila.restaurante_nombre,
         direccion_entrega: fila.direccion_entrega,
+        zona_id: fila.zona_id,
+        telefono_contacto: fila.telefono_contacto,
+        medio_pago: fila.medio_pago,
+        notas_entrega: fila.notas_entrega,
         estado_pedido: fila.estado_pedido,
 
         subtotal_productos: Number(
@@ -516,6 +553,10 @@ export async function obtenerDetallePedido(pedidoId, usuarioId) {
        p.restaurante_id,
        r.nombre AS restaurante_nombre,
        p.direccion_entrega,
+       p.zona_id,
+       p.telefono_contacto,
+       p.medio_pago,
+       p.notas_entrega,
        p.estado_pedido,
        p.total_pedido,
        p.costo_envio,
@@ -597,6 +638,10 @@ export async function obtenerDetallePedido(pedidoId, usuarioId) {
       restaurante_id: Number(primeraFila.restaurante_id),
       restaurante_nombre: primeraFila.restaurante_nombre,
       direccion_entrega: primeraFila.direccion_entrega,
+      zona_id: primeraFila.zona_id,
+      telefono_contacto: primeraFila.telefono_contacto,
+      medio_pago: primeraFila.medio_pago,
+      notas_entrega: primeraFila.notas_entrega,
       estado_pedido: primeraFila.estado_pedido,
 
       subtotal_productos: Number(
@@ -698,6 +743,10 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
        u.nombre AS cliente_nombre,
        p.restaurante_id,
        p.direccion_entrega,
+       p.zona_id,
+       p.telefono_contacto,
+       p.medio_pago,
+       p.notas_entrega,
        p.estado_pedido,
        p.total_pedido,
        p.costo_envio,
@@ -741,6 +790,10 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
         cliente_nombre: fila.cliente_nombre,
         restaurante_id: Number(fila.restaurante_id),
         direccion_entrega: fila.direccion_entrega,
+        zona_id: fila.zona_id,
+        telefono_contacto: fila.telefono_contacto,
+        medio_pago: fila.medio_pago,
+        notas_entrega: fila.notas_entrega,
         estado_pedido: fila.estado_pedido,
 
         subtotal_productos: Number(
@@ -780,7 +833,6 @@ export async function obtenerPedidosPorRestaurante(restauranteId) {
 
   return Array.from(pedidosMap.values());
 }
-
 
 
 // Cancelar pedido desde el usuario
