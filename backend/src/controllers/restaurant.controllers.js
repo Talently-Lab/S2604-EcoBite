@@ -1,16 +1,39 @@
-import { getRestaurants, getRestaurantById, getRestaurantMenu, getRestaurantByUserId, getRestaurantSchedule, saveRestaurantSchedule, updateRestaurantProfile, actualizarZonaRestaurante } from "../repositories/restaurant.repository.js";
+
+import {
+  getRestaurants,
+  getRestaurantById,
+  getRestaurantMenu,
+  getRestaurantByUserId,
+  getRestaurantSchedule,
+  saveRestaurantSchedule,
+  updateRestaurantProfile,
+  actualizarZonaRestaurante,
+} from "../repositories/restaurant.repository.js";
+
+const DIAS_SEMANA = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo",
+];
 
 export async function listRestaurantsHandler(req, res) {
-  try{
+  try {
     const restaurants = await getRestaurants();
+
     return res.json(restaurants);
-  }catch(error){
+  } catch (error) {
     console.error(error);
+
     return res.status(500).json({
-      message: "Error al obtener los restaurantes"
-    })
+      message: "Error al obtener los restaurantes",
+    });
   }
 }
+
 // Obtener los datos del restaurante autenticado
 export async function getMyRestaurantController(req, res) {
   try {
@@ -25,7 +48,7 @@ export async function getMyRestaurantController(req, res) {
     return res.status(200).json({
       restaurante: restaurant,
     });
-
+    
   } catch (error) {
     console.error("Error al obtener el restaurante:", error);
 
@@ -41,7 +64,7 @@ export async function getRestaurantDetails(req, res) {
 
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
-        message: "ID de restaurante inválido"
+        message: "ID de restaurante inválido",
       });
     }
 
@@ -49,7 +72,7 @@ export async function getRestaurantDetails(req, res) {
 
     if (!restaurant) {
       return res.status(404).json({
-        message: "Restaurante no encontrado"
+        message: "Restaurante no encontrado",
       });
     }
 
@@ -58,7 +81,7 @@ export async function getRestaurantDetails(req, res) {
     console.error(error);
 
     return res.status(500).json({
-      message: "Error al obtener los detalles del restaurante"
+      message: "Error al obtener los detalles del restaurante",
     });
   }
 }
@@ -69,7 +92,7 @@ export async function getRestaurantMenuController(req, res) {
 
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
-        message: "ID de restaurante inválido"
+        message: "ID de restaurante inválido",
       });
     }
 
@@ -79,42 +102,28 @@ export async function getRestaurantMenuController(req, res) {
 
     if (!restaurant) {
       return res.status(404).json({
-        message: "Restaurante no encontrado"
+        message: "Restaurante no encontrado",
       });
     }
 
     const menu = await getRestaurantMenu(restaurantId);
 
-    if (menu.length === 0) {
-      return res.status(200).json({
-        message: "Este restaurante todavía no tiene platos disponibles.",
-        menu: []
-      });
-    }
-
-    return res.json(menu);
-
+    return res.status(200).json({
+      message: menu.length === 0
+        ? "Este restaurante todavía no tiene platos disponibles."
+        : "Menú obtenido correctamente",
+      menu,
+    });
   } catch (error) {
     console.error(error);
 
     return res.status(500).json({
-      message: "Error al obtener el menú del restaurante"
+      message: "Error al obtener el menú del restaurante",
     });
   }
 }
- 
 
-const DIAS_SEMANA = [
-  "Lunes",
-  "Martes",
-  "Miércoles",
-  "Jueves",
-  "Viernes",
-  "Sábado",
-  "Domingo",
-];
-
-// get de los horarios del restaurante autenticado
+// Obtener los horarios del restaurante autenticado
 export async function getMyRestaurantScheduleController(req, res) {
   try {
     const restaurant = await getRestaurantByUserId(req.user.id);
@@ -137,7 +146,7 @@ export async function getMyRestaurantScheduleController(req, res) {
   }
 }
 
-// crear o actualizar horarios del restaurante autenticado
+// Crear o actualizar los horarios del restaurante autenticado
 export async function saveMyRestaurantScheduleController(req, res) {
   try {
     const { horarios } = req.body;
@@ -209,13 +218,11 @@ export async function saveMyRestaurantScheduleController(req, res) {
   }
 }
 
-
-// actualizar perfil del restaurante autenticado
+// Actualizar el perfil del restaurante autenticado
 export async function updateMyRestaurantProfileController(req, res) {
   try {
     const { descripcion, imagen_url } = req.body;
 
-    // validar descripcion e imagen 
     if (
       descripcion !== null &&
       typeof descripcion !== "string"
@@ -245,7 +252,6 @@ export async function updateMyRestaurantProfileController(req, res) {
       }
     }
 
-    // buscar el restaurante asociado al usuario autenticado
     const restaurant = await getRestaurantByUserId(req.user.id);
 
     if (!restaurant) {
@@ -254,7 +260,6 @@ export async function updateMyRestaurantProfileController(req, res) {
       });
     }
 
-    // actualizar la información del restaurante por su id
     const updatedRestaurant = await updateRestaurantProfile({
       restauranteId: restaurant.id,
       descripcion,
@@ -265,7 +270,7 @@ export async function updateMyRestaurantProfileController(req, res) {
       message: "Perfil del restaurante actualizado correctamente",
       restaurant: updatedRestaurant,
     });
-
+    
   } catch (error) {
     console.error("Error al actualizar el perfil:", error);
 
@@ -275,7 +280,7 @@ export async function updateMyRestaurantProfileController(req, res) {
   }
 }
 
-
+// Actualizar la zona de cobertura del restaurante autenticado
 export async function actualizarZonaRestauranteController(req, res) {
   try {
     const usuarioId = req.user.id;
@@ -286,7 +291,7 @@ export async function actualizarZonaRestauranteController(req, res) {
       zona_id <= 0
     ) {
       return res.status(400).json({
-        message: "Debes seleccionar una zona válida"
+        message: "Debes seleccionar una zona válida",
       });
     }
 
@@ -297,26 +302,26 @@ export async function actualizarZonaRestauranteController(req, res) {
 
     if (resultado.restaurantNotFound) {
       return res.status(404).json({
-        message: "Restaurante no encontrado"
+        message: "Restaurante no encontrado",
       });
     }
 
     if (resultado.zoneNotFound) {
       return res.status(404).json({
-        message: "Zona de cobertura no encontrada"
+        message: "Zona de cobertura no encontrada",
       });
     }
 
     return res.status(200).json({
       message: "Zona actualizada correctamente",
-      restaurante: resultado
+      restaurante: resultado,
     });
 
   } catch (error) {
     console.error("Error al actualizar zona:", error);
 
     return res.status(500).json({
-      message: "Error al actualizar la zona"
+      message: "Error al actualizar la zona",
     });
   }
 }

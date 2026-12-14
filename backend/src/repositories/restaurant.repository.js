@@ -1,5 +1,7 @@
+
 import db from "../config/db.js";
-//constantes del dia de la semana
+
+// Constantes del día de la semana
 const DIAS_SEMANA = [
   "Lunes",
   "Martes",
@@ -9,7 +11,6 @@ const DIAS_SEMANA = [
   "Sábado",
   "Domingo",
 ];
-// crear restaurante
 
 // Crear restaurante
 export async function createRestaurant({
@@ -41,37 +42,41 @@ export async function createRestaurant({
   return rows[0];
 }
 
-//obtener todos los restaurantes activos y sus horarios 
+// Obtener todos los restaurantes activos y sus horarios
 export async function getRestaurants() {
-  // 1. Obtener restaurantes activos y calcular el CO2 total ahorrado
   const [restaurants] = await db.query(
     `SELECT
-     r.*,
-     COALESCE(
-       SUM(
-         CASE
-           WHEN p.estado_pedido = 'entregado'
-           THEN e.co2_ahorrado_kg
-           ELSE 0
-         END
-       ), 0
-     ) AS co2_total_ahorrado
-   FROM restaurantes r
-   LEFT JOIN pedidos p
-     ON p.restaurante_id = r.id
-   LEFT JOIN entregas e
-     ON e.pedido_id = p.id
-   WHERE r.activo = 1
-   GROUP BY r.id
-   ORDER BY r.id DESC`
+       r.*,
+       cr.nombre AS categoria,
+       COALESCE(
+         SUM(
+           CASE
+             WHEN p.estado_pedido = 'entregado'
+             THEN e.co2_ahorrado_kg
+             ELSE 0
+           END
+         ), 0
+       ) AS co2_total_ahorrado
+     FROM restaurantes r
+
+     LEFT JOIN categoria_restaurante cr
+       ON cr.id = r.categoria_restaurante_id
+
+     LEFT JOIN pedidos p
+       ON p.restaurante_id = r.id
+
+     LEFT JOIN entregas e
+       ON e.pedido_id = p.id
+
+     WHERE r.activo = 1
+     GROUP BY r.id
+     ORDER BY r.id DESC`
   );
 
-  // Si no hay restaurantes, devolvemos un array vacío
   if (restaurants.length === 0) {
     return [];
   }
 
-  // 2. Obtener los horarios de todos los restaurantes
   const restaurantIds = restaurants.map(
     (restaurant) => restaurant.id
   );
@@ -88,7 +93,6 @@ export async function getRestaurants() {
     [restaurantIds]
   );
 
-  // 3. Agrupar los horarios por restaurante
   const horariosPorRestaurante = new Map();
 
   for (const horario of horarios) {
@@ -103,7 +107,6 @@ export async function getRestaurants() {
       .set(Number(horario.dia_semana), horario);
   }
 
-  // 4. Agregar los siete días a cada restaurante
   return restaurants.map((restaurant) => {
     const horariosGuardados =
       horariosPorRestaurante.get(Number(restaurant.id)) ?? new Map();
@@ -120,17 +123,19 @@ export async function getRestaurants() {
     });
 
     return {
-        ...restaurant,
-        co2_total_ahorrado: Number(restaurant.co2_total_ahorrado),
-        horarios: horariosCompletos,
+      ...restaurant,
+      co2_total_ahorrado: Number(restaurant.co2_total_ahorrado),
+      horarios: horariosCompletos,
     };
   });
 }
+
 // Obtener el restaurante por ID
 export async function getRestaurantById(id) {
   const [rows] = await db.query(
     `SELECT
       r.*,
+      cr.nombre AS categoria,
 
       COALESCE(impacto.co2_total_ahorrado, 0)
         AS co2_total_ahorrado,
@@ -148,6 +153,9 @@ export async function getRestaurantById(id) {
         AS envases_reutilizables_entregados
 
     FROM restaurantes r
+
+    LEFT JOIN categoria_restaurante cr
+      ON cr.id = r.categoria_restaurante_id
 
     LEFT JOIN (
       SELECT
@@ -200,13 +208,13 @@ export async function getRestaurantById(id) {
     ) envases
       ON envases.restaurante_id = r.id
 
-    WHERE r.id = ?`,
+    WHERE r.id = ?
+      AND r.activo = 1`,
     [id]
   );
 
   if (!rows[0]) return null;
 
-  // Obtener horarios del restaurante
   const [horariosRows] = await db.query(
     `SELECT
       dia_semana,
@@ -221,9 +229,7 @@ export async function getRestaurantById(id) {
   return {
     ...rows[0],
 
-    co2_total_ahorrado: Number(
-      rows[0].co2_total_ahorrado
-    ),
+    co2_total_ahorrado: Number(rows[0].co2_total_ahorrado),
 
     cantidad_total_envases: Number(
       rows[0].cantidad_total_envases
@@ -241,10 +247,11 @@ export async function getRestaurantById(id) {
       rows[0].envases_reutilizables_entregados
     ),
 
-    horarios: horariosRows
+    horarios: horariosRows,
   };
 }
 
+// Obtener restaurante por usuario
 export async function getRestaurantByUserId(userId) {
   const [rows] = await db.query(
     `SELECT
@@ -313,7 +320,7 @@ export async function getRestaurantByUserId(userId) {
   };
 }
 
-// obtener el menu 
+// Obtener menú
 export async function getRestaurantMenu(id) {
   const [rows] = await db.query(
     `SELECT
@@ -373,7 +380,7 @@ export async function getRestaurantSchedule(restauranteId) {
   });
 }
 
-// guardar o actualizar los horarios del restaurante 
+// Guardar o actualizar los horarios del restaurante
 export async function saveRestaurantSchedule(restauranteId, horarios) {
   const connection = await db.getConnection();
 
@@ -410,12 +417,12 @@ export async function saveRestaurantSchedule(restauranteId, horarios) {
   }
 }
 
-// actualizar el perfil del restaurante - descripcion y url de la imagen
+// Actualizar el perfil del restaurante
 export async function updateRestaurantProfile({
   restauranteId,
   descripcion,
   imagen_url,
-}){
+}) {
   await db.query(
     `UPDATE restaurantes
      SET descripcion = ?,
@@ -424,10 +431,15 @@ export async function updateRestaurantProfile({
     [descripcion, imagen_url, restauranteId]
   );
 
-  const [ rows ] = await db.query(`SELECT * FROM restaurantes WHERE id = ?`, [restauranteId]);
+  const [rows] = await db.query(
+    `SELECT * FROM restaurantes WHERE id = ?`,
+    [restauranteId]
+  );
+
   return rows[0] ?? null;
 }
 
+// Actualizar la zona de cobertura del restaurante
 export async function actualizarZonaRestaurante(usuarioId, zonaId) {
   const connection = await db.getConnection();
 
@@ -476,9 +488,9 @@ export async function actualizarZonaRestaurante(usuarioId, zonaId) {
 
     return {
       restaurante_id: restauranteId,
-      zona_id: zonaId
+      zona_id: zonaId,
     };
-
+    
   } catch (error) {
     await connection.rollback();
     throw error;

@@ -96,8 +96,9 @@ export async function updateRestaurantBadgeController(req, res) {
     }
 
     const badgesPermitidos = [
-      "SinEmisiones",
-      "ecofriendly"
+    "biodegradable",
+    "SinEmisiones",
+    "ecofriendly"
     ];
 
     // Permitir null para quitar todos los badges
@@ -120,7 +121,7 @@ export async function updateRestaurantBadgeController(req, res) {
       )
     ) {
       return res.status(400).json({
-        message: "Los badges permitidos son SinEmisiones y ecofriendly"
+        message: "Los badges permitidos son SinEmisiones, biodegradable y ecofriendly"
       });
     }
 
