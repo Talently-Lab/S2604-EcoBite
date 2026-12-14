@@ -1,6 +1,11 @@
 
 import { crearPedidoService } from "../services/order.service.js";
-import { obtenerDetallePedido, actualizarEstadoPedido, obtenerPedidosPorRestaurante, cancelarPedidoUsuario } from "../repositories/order.repository.js";
+import {
+  obtenerDetallePedido,
+  actualizarEstadoPedido,
+  obtenerPedidosPorRestaurante,
+  cancelarPedidoUsuario,
+} from "../repositories/order.repository.js";
 import { getRestaurantByUserId } from "../repositories/restaurant.repository.js";
 
 
@@ -38,25 +43,26 @@ export async function createOrderController(req, res) {
     const mensaje = error.message;
 
     const esErrorCliente =
-  mensaje === "La dirección de entrega es obligatoria" ||
-  mensaje === "Debes agregar al menos un pedido" ||
-  mensaje === "El tipo de transporte es obligatorio" ||
-  mensaje === "La zona seleccionada no es válida" ||
-  mensaje === "El medio de pago no es válido" ||
-  mensaje === "Las notas de entrega deben ser texto" ||
-  mensaje === "El teléfono de contacto debe ser texto" ||
-  mensaje === "El costo de envío configurado no es válido" ||
-  mensaje === "Uno o más restaurantes tienen un ID inválido" ||
-  mensaje === "Uno o más productos tienen un ID inválido" ||
-  mensaje === "Una o más cantidades son inválidas" ||
-  mensaje === "No se pudo calcular el impacto ambiental" ||
-  mensaje === "No se pudo encontrar la dirección de entrega" ||
-  mensaje === "No existe un factor activo para ese transporte" ||
-  mensaje.startsWith("Debes agregar productos al restaurante") ||
-  mensaje.startsWith("El restaurante ") ||
-  mensaje.startsWith("Todos los productos") ||
-  mensaje.startsWith("El producto ") ||
-  mensaje === "Uno o más productos no existen";
+      mensaje === "La dirección de entrega es obligatoria" ||
+      mensaje === "Debes agregar al menos un pedido" ||
+      mensaje === "El tipo de transporte es obligatorio" ||
+      mensaje === "La zona seleccionada no es válida" ||
+      mensaje === "El medio de pago no es válido" ||
+      mensaje === "Las notas de entrega deben ser texto" ||
+      mensaje === "El teléfono de contacto debe ser texto" ||
+      mensaje === "El costo de envío configurado no es válido" ||
+      mensaje === "Uno o más restaurantes tienen un ID inválido" ||
+      mensaje === "Uno o más productos tienen un ID inválido" ||
+      mensaje === "Una o más cantidades son inválidas" ||
+      mensaje === "No se pudo calcular el impacto ambiental" ||
+      mensaje === "No se pudo encontrar la dirección de entrega" ||
+      mensaje === "No existe un factor activo para ese transporte" ||
+      mensaje.startsWith("Debes agregar productos al restaurante") ||
+      mensaje.startsWith("El restaurante ") ||
+      mensaje.includes("está cerrado en este momento") ||
+      mensaje.startsWith("Todos los productos") ||
+      mensaje.startsWith("El producto ") ||
+      mensaje === "Uno o más productos no existen";
 
     return res.status(esErrorCliente ? 400 : 500).json({
       message: esErrorCliente

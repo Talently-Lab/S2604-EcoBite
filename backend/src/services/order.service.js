@@ -2,6 +2,101 @@
 import db from "../config/db.js";
 import { calcularImpactoCO2 } from "./co2.service.js";
 import { crearPedidos } from "../repositories/order.repository.js";
+import { getRestaurantSchedule } from "../repositories/restaurant.repository.js";
+
+// Verifica si el restaurante está abierto según el horario de Argentina.
+function verificarRestauranteAbierto(horarios) {
+  if (!Array.isArray(horarios) || horarios.length === 0) {
+    return false;
+  }
+
+  const ahora = new Date();
+
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(ahora);
+
+  const obtenerParte = (tipo) =>
+    partes.find((parte) => parte.type === tipo)?.value;
+
+  const dias = {
+    Mon: 0,
+    Tue: 1,
+    Wed: 2,
+    Thu: 3,
+    Fri: 4,
+    Sat: 5,
+    Sun: 6,
+  };
+
+  const diaActual = dias[obtenerParte("weekday")];
+
+  const horaActual =
+    Number(obtenerParte("hour")) * 60 +
+    Number(obtenerParte("minute"));
+
+  const convertirMinutos = (hora) => {
+    const [horas, minutos] = hora.split(":").map(Number);
+    return horas * 60 + minutos;
+  };
+
+  const horarioHoy = horarios.find(
+    (h) => Number(h.dia_semana) === diaActual
+  );
+
+  const diaAnterior = (diaActual + 6) % 7;
+
+  const horarioAnterior = horarios.find(
+    (h) => Number(h.dia_semana) === diaAnterior
+  );
+
+  // Comprobar si está dentro del horario de hoy.
+  if (horarioHoy?.hora_apertura && horarioHoy?.hora_cierre) {
+    const apertura = convertirMinutos(horarioHoy.hora_apertura);
+    const cierre = convertirMinutos(horarioHoy.hora_cierre);
+
+    if (
+      apertura < cierre &&
+      horaActual >= apertura &&
+      horaActual < cierre
+    ) {
+      return true;
+    }
+
+    // Horario que continúa después de medianoche.
+    if (apertura > cierre && horaActual >= apertura) {
+      return true;
+    }
+  }
+
+  // Comprobar si el horario del día anterior continúa
+  // después de medianoche.
+  if (
+    horarioAnterior?.hora_apertura &&
+    horarioAnterior?.hora_cierre
+  ) {
+    const aperturaAnterior = convertirMinutos(
+      horarioAnterior.hora_apertura
+    );
+
+    const cierreAnterior = convertirMinutos(
+      horarioAnterior.hora_cierre
+    );
+
+    if (
+      aperturaAnterior > cierreAnterior &&
+      horaActual < cierreAnterior
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export async function crearPedidoService({
   usuarioId,
@@ -31,33 +126,38 @@ export async function crearPedidoService({
   if (!tipoTransporte || typeof tipoTransporte !== "string") {
     throw new Error("El tipo de transporte es obligatorio");
   }
-  
-if (!Number.isInteger(Number(zonaId)) || Number(zonaId) <= 0) {
-  throw new Error("La zona seleccionada no es válida");
-}
 
-const mediosPagoPermitidos = ["card", "mercadopago", "cash"];
+  // 4. Validar la zona.
+  if (!Number.isInteger(Number(zonaId)) || Number(zonaId) <= 0) {
+    throw new Error("La zona seleccionada no es válida");
+  }
 
-if (!mediosPagoPermitidos.includes(medioPago)) {
-  throw new Error("El medio de pago no es válido");
-}
+  // 5. Validar el medio de pago.
+  const mediosPagoPermitidos = ["card", "mercadopago", "cash"];
 
-if (
-  notasEntrega !== undefined &&
-  notasEntrega !== null &&
-  typeof notasEntrega !== "string"
-) {
-  throw new Error("Las notas de entrega deben ser texto");
-}
-    if (
-  telefonoContacto !== undefined &&
-  telefonoContacto !== null &&
-  typeof telefonoContacto !== "string"
-) {
-  throw new Error("El teléfono de contacto debe ser texto");
-}
-  // 4. Agrupar los productos por restaurante.
-  // Si un restaurante aparece varias veces, se combinan sus productos.
+  if (!mediosPagoPermitidos.includes(medioPago)) {
+    throw new Error("El medio de pago no es válido");
+  }
+
+  // 6. Validar las notas de entrega.
+  if (
+    notasEntrega !== undefined &&
+    notasEntrega !== null &&
+    typeof notasEntrega !== "string"
+  ) {
+    throw new Error("Las notas de entrega deben ser texto");
+  }
+
+  // 7. Validar el teléfono de contacto.
+  if (
+    telefonoContacto !== undefined &&
+    telefonoContacto !== null &&
+    typeof telefonoContacto !== "string"
+  ) {
+    throw new Error("El teléfono de contacto debe ser texto");
+  }
+
+  // 8. Agrupar los productos por restaurante.
   const pedidosAgrupados = new Map();
 
   for (const pedido of pedidos) {
@@ -85,7 +185,7 @@ if (
 
   const pedidosPreparados = [];
 
-  // 5. Procesar cada restaurante agrupado.
+  // 9. Procesar cada restaurante agrupado.
   for (const [restauranteId, productos] of pedidosAgrupados) {
     // Normalizar y validar productos.
     const productosAgrupados = new Map();
@@ -102,7 +202,7 @@ if (
         throw new Error("Una o más cantidades son inválidas");
       }
 
-      // Si el mismo producto aparece varias veces, sumamos cantidades.
+      // Si el mismo producto aparece varias veces, sumar cantidades.
       productosAgrupados.set(
         productoId,
         (productosAgrupados.get(productoId) || 0) + cantidad
@@ -117,7 +217,7 @@ if (
       })
     );
 
-    // 6. Buscar el restaurante.
+    // 10. Buscar el restaurante.
     const [restaurantes] = await db.query(
       `SELECT
         id,
@@ -139,7 +239,16 @@ if (
 
     const restaurante = restaurantes[0];
 
-    // 7. Calcular el impacto ambiental.
+    // 11. Verificar que el restaurante esté abierto.
+    const horarios = await getRestaurantSchedule(restauranteId);
+
+    if (!verificarRestauranteAbierto(horarios)) {
+      throw new Error(
+        `El restaurante ${restaurante.nombre} está cerrado en este momento`
+      );
+    }
+
+    // 12. Calcular el impacto ambiental.
     const impactoCO2 = await calcularImpactoCO2({
       tipoTransporte,
       direccionEntrega: direccionEntrega.trim(),
@@ -150,7 +259,7 @@ if (
       throw new Error("No se pudo calcular el impacto ambiental");
     }
 
-    // 8. Preparar el pedido para el repositorio.
+    // 13. Preparar el pedido para el repositorio.
     pedidosPreparados.push({
       restauranteId,
       restauranteNombre: restaurante.nombre,
@@ -159,14 +268,14 @@ if (
     });
   }
 
-  // 9. Crear todos los pedidos en una única transacción.
+  // 14. Crear todos los pedidos en una única transacción.
   return crearPedidos({
     usuarioId,
-  direccionEntrega: direccionEntrega.trim(),
-  pedidos: pedidosPreparados,
-  zonaId: Number(zonaId),
-  telefonoContacto: telefonoContacto?.trim() || null,
-  medioPago,
-  notasEntrega: notasEntrega?.trim() || null,
+    direccionEntrega: direccionEntrega.trim(),
+    pedidos: pedidosPreparados,
+    zonaId: Number(zonaId),
+    telefonoContacto: telefonoContacto?.trim() || null,
+    medioPago,
+    notasEntrega: notasEntrega?.trim() || null,
   });
 }
