@@ -114,3 +114,10 @@ export async function actualizarNombreUsuario(usuarioId, nombre) {
 
   return result.affectedRows > 0;
 }
+
+export async function updateUserGoogleId(userId, googleId) {
+  await db.query(
+    "UPDATE users SET google_id = ? WHERE id = ?",
+    [googleId, userId]
+  );
+}

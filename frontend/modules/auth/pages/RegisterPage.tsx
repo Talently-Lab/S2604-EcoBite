@@ -67,42 +67,61 @@ function RegisterContent() {
     acceptsTerms &&
     !isLoading;
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
+  
+async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  setError("");
 
-    // Same checks as `canSubmit`, in case the form is submitted another way (e.g. Enter).
-    if (!requiredFilled) return setError("Completá todos los campos");
-    if (!isEmailValid) return setError("Ingresá un correo electrónico válido");
-    if (!passwordCheck.isStrong)
-      return setError("La contraseña no cumple los requisitos de seguridad");
-    if (!passwordsMatch) return setError("Las contraseñas no coinciden");
-    if (!acceptsTerms)
-      return setError("Tenés que aceptar los términos y condiciones");
+  if (!requiredFilled) {
+    return setError("Completá todos los campos");
+  }
 
-    if (isRestaurant) {
-      // TODO: integrate restaurant sign-up with the backend (POST /auth/register with rol "restaurante")
-      router.push(restaurantDashboardRoutes.orders);
-      return;
-    }
+  if (!isEmailValid) {
+    return setError("Ingresá un correo electrónico válido");
+  }
 
-    setIsLoading(true);
+  if (!passwordCheck.isStrong) {
+    return setError("La contraseña no cumple los requisitos de seguridad");
+  }
+
+  if (!passwordsMatch) {
+    return setError("Las contraseñas no coinciden");
+  }
+
+  if (!acceptsTerms) {
+    return setError("Tenés que aceptar los términos y condiciones");
+  }
+
+  setIsLoading(true);
+
+  try {
     const result = await registerUser({
       name: name.trim(),
       email: email.trim(),
       password,
       role,
+      ...(isRestaurant ? { address: address.trim() } : {}),
     });
-    setIsLoading(false);
 
     if (!result.success) {
       setError(result.error);
-    } else if (USE_MOCKS) {
-      router.replace(next ?? routes.account);
-    } else {
-      router.push(withNextParam(routes.login, next));
+      return;
     }
+
+    if (USE_MOCKS) {
+      router.replace(next ?? routes.account);
+      return;
+    }
+
+    router.replace(withNextParam(routes.login, next));
+
+  } catch (error) {
+    console.error("Error al registrar usuario:", error);
+    setError("No se pudo conectar con el servidor. Intentá nuevamente.");
+  } finally {
+    setIsLoading(false);
   }
+}
 
   const showMismatch = confirmPassword !== "" && !passwordsMatch;
 
