@@ -3,7 +3,10 @@ import {
   updateRestaurantStatus,
   updateRestaurantBadge,
   assignRestaurantCategory,
-  deleteRestaurantCategory
+  deleteRestaurantCategory,
+  getAllZones,
+  createZone,
+  deleteZone
 } from "../repositories/admin.repository.js";
 
 // Listar todos los restaurantes
@@ -229,6 +232,98 @@ export async function deleteRestaurantCategoryController(req, res) {
 
     return res.status(500).json({
       message: "Error al eliminar la categoría del restaurante",
+    });
+  }
+}
+
+// Listar zonas de cobertura
+export async function getAllZonesController(req, res) {
+  try {
+    const zones = await getAllZones();
+
+    return res.status(200).json({
+      total: zones.length,
+      zonas: zones
+    });
+  } catch (error) {
+    console.error("Error al obtener las zonas:", error);
+
+    return res.status(500).json({
+      message: "Error al obtener las zonas de cobertura"
+    });
+  }
+}
+
+// Crear una zona de cobertura
+export async function createZoneController(req, res) {
+  try {
+    const { nombre } = req.body;
+
+    if (
+      typeof nombre !== "string" ||
+      !nombre.trim()
+    ) {
+      return res.status(400).json({
+        message: "El nombre de la zona es obligatorio"
+      });
+    }
+
+    const nombreNormalizado = nombre.trim();
+
+    if (nombreNormalizado.length > 100) {
+      return res.status(400).json({
+        message: "El nombre no puede superar los 100 caracteres"
+      });
+    }
+
+    const zone = await createZone(nombreNormalizado);
+
+    return res.status(201).json({
+      message: "Zona de cobertura creada correctamente",
+      zona: zone
+    });
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        message: "Ya existe una zona con ese nombre"
+      });
+    }
+
+    console.error("Error al crear la zona:", error);
+
+    return res.status(500).json({
+      message: "Error al crear la zona de cobertura"
+    });
+  }
+}
+
+// Eliminar una zona de cobertura
+export async function deleteZoneController(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+      return res.status(400).json({
+        message: "ID de zona inválido"
+      });
+    }
+
+    const deleted = await deleteZone(Number(id));
+
+    if (!deleted) {
+      return res.status(404).json({
+        message: "Zona de cobertura no encontrada"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Zona de cobertura eliminada correctamente"
+    });
+  } catch (error) {
+    console.error("Error al eliminar la zona:", error);
+
+    return res.status(500).json({
+      message: "Error al eliminar la zona de cobertura"
     });
   }
 }

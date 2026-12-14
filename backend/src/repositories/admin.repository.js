@@ -238,3 +238,43 @@ export async function deleteRestaurantCategory(restauranteId) {
     categoria_restaurante_id: null,
   };
 }
+
+// Obtener todas las zonas de cobertura
+export async function getAllZones() {
+  const [zones] = await db.query(
+    `SELECT id, nombre, created_at
+     FROM zonas_cobertura
+     ORDER BY nombre ASC`
+  );
+
+  return zones;
+}
+
+// Crear una zona de cobertura
+export async function createZone(nombre) {
+  const [result] = await db.query(
+    `INSERT INTO zonas_cobertura (nombre)
+     VALUES (?)`,
+    [nombre]
+  );
+
+  const [rows] = await db.query(
+    `SELECT id, nombre, created_at
+     FROM zonas_cobertura
+     WHERE id = ?`,
+    [result.insertId]
+  );
+
+  return rows[0];
+}
+
+// Eliminar una zona de cobertura
+export async function deleteZone(zonaId) {
+  const [result] = await db.query(
+    `DELETE FROM zonas_cobertura
+     WHERE id = ?`,
+    [zonaId]
+  );
+
+  return result.affectedRows > 0;
+}
