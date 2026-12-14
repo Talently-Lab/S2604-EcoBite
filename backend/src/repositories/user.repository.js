@@ -121,3 +121,44 @@ export async function updateUserGoogleId(userId, googleId) {
     [googleId, userId]
   );
 }
+export async function actualizarTelefonoUsuario(usuarioId, telefono) {
+  await db.query(
+    `UPDATE users
+     SET telefono = ?
+     WHERE id = ?`,
+    [telefono, usuarioId]
+  );
+
+  return true;
+}
+
+
+export async function actualizarPerfilUsuario(usuarioId, datos) {
+  const camposPermitidos = {
+    nombre: datos.nombre,
+    telefono: datos.telefono,
+    direccion: datos.direccion,
+    latitud: datos.latitud,
+    longitud: datos.longitud
+  };
+
+  const campos = Object.entries(camposPermitidos)
+    .filter(([, valor]) => valor !== undefined);
+
+  if (campos.length === 0) {
+    return false;
+  }
+
+  const columnas = campos
+    .map(([campo]) => `${campo} = ?`)
+    .join(", ");
+
+  const valores = campos.map(([, valor]) => valor);
+
+  const [result] = await db.query(
+    `UPDATE users SET ${columnas} WHERE id = ?`,
+    [...valores, usuarioId]
+  );
+
+  return result.affectedRows > 0;
+}
