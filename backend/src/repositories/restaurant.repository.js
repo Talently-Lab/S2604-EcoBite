@@ -427,3 +427,62 @@ export async function updateRestaurantProfile({
   const [ rows ] = await db.query(`SELECT * FROM restaurantes WHERE id = ?`, [restauranteId]);
   return rows[0] ?? null;
 }
+
+export async function actualizarZonaRestaurante(usuarioId, zonaId) {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [restaurantes] = await connection.query(
+      `SELECT id
+       FROM restaurantes
+       WHERE usuario_id = ?`,
+      [usuarioId]
+    );
+
+    if (restaurantes.length === 0) {
+      await connection.rollback();
+      return { restaurantNotFound: true };
+    }
+
+    const restauranteId = restaurantes[0].id;
+
+    const [zonas] = await connection.query(
+      `SELECT id
+       FROM zonas_cobertura
+       WHERE id = ?`,
+      [zonaId]
+    );
+
+    if (zonas.length === 0) {
+      await connection.rollback();
+      return { zoneNotFound: true };
+    }
+
+    await connection.query(
+      `DELETE FROM restaurante_zonas
+       WHERE restaurante_id = ?`,
+      [restauranteId]
+    );
+
+    await connection.query(
+      `INSERT INTO restaurante_zonas (restaurante_id, zona_id)
+       VALUES (?, ?)`,
+      [restauranteId, zonaId]
+    );
+
+    await connection.commit();
+
+    return {
+      restaurante_id: restauranteId,
+      zona_id: zonaId
+    };
+
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}

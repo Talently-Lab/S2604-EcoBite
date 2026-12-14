@@ -1,4 +1,4 @@
-import { actualizarDireccionUsuario, obtenerDireccionUsuario, actualizarNombreUsuario,  actualizarTelefonoUsuario, actualizarPerfilUsuario } from "../repositories/user.repository.js";
+import { actualizarDireccionUsuario, obtenerDireccionUsuario, actualizarNombreUsuario,  actualizarTelefonoUsuario, actualizarPerfilUsuario, actualizarZonaUsuario } from "../repositories/user.repository.js";
 import { geocodeAddress } from "../services/geocoding.service.js";
 
 export async function actualizarDireccionController(req, res) {
@@ -261,6 +261,46 @@ export async function actualizarPerfilController(req, res) {
 
     return res.status(500).json({
       message: "Error al actualizar el perfil"
+    });
+  }
+}
+
+// Actualizar zona de cobertura del usuario
+export async function actualizarZonaUsuarioController(req, res) {
+  try {
+    const usuarioId = req.user.id;
+    const { zona_id } = req.body;
+
+    if (
+      !Number.isInteger(Number(zona_id)) ||
+      Number(zona_id) <= 0
+    ) {
+      return res.status(400).json({
+        message: "Debes seleccionar una zona válida"
+      });
+    }
+
+    const resultado = await actualizarZonaUsuario(
+      usuarioId,
+      Number(zona_id)
+    );
+
+    if (resultado.zonaNotFound) {
+      return res.status(404).json({
+        message: "Zona de cobertura no encontrada"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Zona de cobertura actualizada correctamente",
+      zona_id: Number(zona_id)
+    });
+
+  } catch (error) {
+    console.error("Error al actualizar la zona:", error);
+
+    return res.status(500).json({
+      message: "Error al actualizar la zona de cobertura"
     });
   }
 }

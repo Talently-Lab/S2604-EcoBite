@@ -1,4 +1,4 @@
-import { getRestaurants, getRestaurantById, getRestaurantMenu, getRestaurantByUserId, getRestaurantSchedule, saveRestaurantSchedule, updateRestaurantProfile } from "../repositories/restaurant.repository.js";
+import { getRestaurants, getRestaurantById, getRestaurantMenu, getRestaurantByUserId, getRestaurantSchedule, saveRestaurantSchedule, updateRestaurantProfile, actualizarZonaRestaurante } from "../repositories/restaurant.repository.js";
 
 export async function listRestaurantsHandler(req, res) {
   try{
@@ -271,6 +271,52 @@ export async function updateMyRestaurantProfileController(req, res) {
 
     return res.status(500).json({
       message: "Error al actualizar el perfil del restaurante",
+    });
+  }
+}
+
+
+export async function actualizarZonaRestauranteController(req, res) {
+  try {
+    const usuarioId = req.user.id;
+    const { zona_id } = req.body;
+
+    if (
+      !Number.isInteger(zona_id) ||
+      zona_id <= 0
+    ) {
+      return res.status(400).json({
+        message: "Debes seleccionar una zona válida"
+      });
+    }
+
+    const resultado = await actualizarZonaRestaurante(
+      usuarioId,
+      zona_id
+    );
+
+    if (resultado.restaurantNotFound) {
+      return res.status(404).json({
+        message: "Restaurante no encontrado"
+      });
+    }
+
+    if (resultado.zoneNotFound) {
+      return res.status(404).json({
+        message: "Zona de cobertura no encontrada"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Zona actualizada correctamente",
+      restaurante: resultado
+    });
+
+  } catch (error) {
+    console.error("Error al actualizar zona:", error);
+
+    return res.status(500).json({
+      message: "Error al actualizar la zona"
     });
   }
 }

@@ -162,3 +162,43 @@ export async function actualizarPerfilUsuario(usuarioId, datos) {
 
   return result.affectedRows > 0;
 }
+
+export async function actualizarZonaUsuario(usuarioId, zonaId) {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [zonas] = await connection.query(
+      `SELECT id
+       FROM zonas_cobertura
+       WHERE id = ?`,
+      [zonaId]
+    );
+
+    if (zonas.length === 0) {
+      await connection.rollback();
+      return { zonaNotFound: true };
+    }
+
+    await connection.query(
+      `DELETE FROM usuario_zonas
+       WHERE usuario_id = ?`,
+      [usuarioId]
+    );
+
+    await connection.query(
+      `INSERT INTO usuario_zonas (usuario_id, zona_id)
+       VALUES (?, ?)`,
+      [usuarioId, zonaId]
+    );
+
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}

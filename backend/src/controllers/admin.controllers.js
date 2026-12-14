@@ -6,7 +6,9 @@ import {
   deleteRestaurantCategory,
   getAllZones,
   createZone,
-  deleteZone
+  deleteZone,
+  getAllRestaurantCategories,
+  getDashboardMetrics
 } from "../repositories/admin.repository.js";
 
 // Listar todos los restaurantes
@@ -327,3 +329,40 @@ export async function deleteZoneController(req, res) {
     });
   }
 }
+
+// Listar categorías de restaurantes
+export async function getAllRestaurantCategoriesController(req, res) {
+  try {
+    const categories = await getAllRestaurantCategories();
+
+    return res.status(200).json({
+      total: categories.length,
+      categorias: categories
+    });
+
+  } catch (error) {
+    console.error("Error al obtener las categorías:", error);
+
+    return res.status(500).json({
+      message: "Error al obtener las categorías de restaurantes"
+    });
+  }
+};
+
+// Obtener métricas del panel administrativo
+export async function getDashboardMetricsController(req, res) {
+  try {
+    const metrics = await getDashboardMetrics();
+
+    return res.status(200).json({
+      metricas: metrics
+    });
+
+  } catch (error) {
+    console.error("Error al obtener las métricas:", error);
+
+    return res.status(500).json({
+      message: "Error al obtener las métricas del panel"
+    });
+  }
+};

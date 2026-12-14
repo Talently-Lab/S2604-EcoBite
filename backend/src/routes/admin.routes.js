@@ -11,7 +11,9 @@ import {
   deleteRestaurantCategoryController,
   getAllZonesController,
   createZoneController,
-  deleteZoneController
+  deleteZoneController,
+  getAllRestaurantCategoriesController,
+  getDashboardMetricsController
 } from "../controllers/admin.controllers.js";
 
 const router = Router();
@@ -21,6 +23,10 @@ router.use(requireAuth, requireAdmin);
 
 // Listar todos los restaurantes
 router.get("/restaurants", getAllRestaurantsController);
+// Listar todas las categorías de restaurantes
+router.get("/categories", getAllRestaurantCategoriesController);
+// Obtener métricas del dashboard
+router.get("/metrics", getDashboardMetricsController);
 // Listar todas las zonas
 router.get("/zones", getAllZonesController);
 // Crear una nueva zona
@@ -49,5 +55,7 @@ router.delete(
   "/restaurants/:id/category",
   deleteRestaurantCategoryController
 );
+
+
 
 export default router;
