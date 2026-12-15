@@ -37,7 +37,7 @@ import {
 
 export function AccountPage() {
   return (
-    <RequireSession>
+    <RequireSession roles={["usuario"]}>
       {(user) => (
         <Suspense fallback={null}>
           <Account user={user} />

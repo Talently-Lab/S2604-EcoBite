@@ -12,7 +12,3 @@ export interface PlatformMetrics {
   co2SavedKg: number;
 }
 
-export interface AdminProfile {
-  name: string;
-  role: string;
-}

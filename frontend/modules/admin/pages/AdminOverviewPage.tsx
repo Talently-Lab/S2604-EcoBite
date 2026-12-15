@@ -22,9 +22,9 @@ import {
   IconReceipt,
   IconStorefront,
 } from "@/shared/ui/icons";
-import { mockAdminProfile, mockPlatformMetrics } from "../data/mockAdmin";
+import { mockPlatformMetrics } from "../data/mockAdmin";
 import { countByStatus, formatJoinedAt } from "../lib/restaurants";
-import { useCatalogStore } from "@/shared/stores";
+import { useCatalogStore, useSessionStore } from "@/shared/stores";
 import { useSettingsStore } from "../stores/settingsStore";
 
 const todayFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -92,7 +92,9 @@ export function AdminOverviewPage() {
     .sort((a, b) => b.count - a.count);
   const maxZoneCount = Math.max(1, ...activeByZone.map(({ count }) => count));
 
-  const firstName = mockAdminProfile.name.split(" ")[0];
+  // The admin layout only renders the page with a session.
+  const adminName = useSessionStore((state) => state.user?.name ?? "");
+  const firstName = adminName.split(" ")[0];
 
   return (
     <div className="flex flex-col gap-6">

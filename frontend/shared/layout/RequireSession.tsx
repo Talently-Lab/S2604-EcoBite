@@ -2,20 +2,25 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { routes, withNextParam } from "@/shared/config/routes";
+import { homeForRole, routes, withNextParam } from "@/shared/config/routes";
 import { useSessionStore } from "@/shared/stores";
-import type { SessionUser } from "@/shared/types/session";
+import type { SessionUser, UserRole } from "@/shared/types/session";
 
 type RequireSessionProps = {
+  /** Roles allowed on the page. Anyone else is sent to their own home. */
+  roles?: UserRole[];
   children: (user: SessionUser) => ReactNode;
 };
 
-export function RequireSession({ children }: RequireSessionProps) {
+export function RequireSession({ roles, children }: RequireSessionProps) {
   const router = useRouter();
   const pathname = usePathname();
   const checked = useSessionStore((state) => state.checked);
   const user = useSessionStore((state) => state.user);
   const endedByUser = useSessionStore((state) => state.endedByUser);
+
+  const roleAllowed =
+    !user || !roles || roles.includes(user.role);
 
   useEffect(() => {
     if (!checked) return;
@@ -25,10 +30,12 @@ export function RequireSession({ children }: RequireSessionProps) {
           ? routes.home
           : withNextParam(routes.login, `${pathname}${window.location.search}`),
       );
+      return;
     }
-  }, [checked, user, endedByUser, pathname, router]);
+    if (!roleAllowed) router.replace(homeForRole(user.role));
+  }, [checked, user, endedByUser, roleAllowed, pathname, router]);
 
-  if (!checked || !user) {
+  if (!checked || !user || !roleAllowed) {
     return (
       <div
         className="flex min-h-[60vh] flex-1 items-center justify-center px-6"

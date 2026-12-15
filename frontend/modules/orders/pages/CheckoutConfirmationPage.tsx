@@ -18,7 +18,7 @@ import { OrderStatusBadge } from "@/shared/ui/OrderStatusBadge";
 
 export function CheckoutConfirmationPage() {
   return (
-    <RequireSession>
+    <RequireSession roles={["usuario"]}>
       {(user) => (
         // useSearchParams needs a Suspense boundary on prerendered routes.
         <Suspense fallback={null}>

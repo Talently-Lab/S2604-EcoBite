@@ -6,10 +6,11 @@ import {
   DashboardShell,
   type DashboardNavGroup,
 } from "@/shared/layout/DashboardShell";
+import { RequireSession } from "@/shared/layout/RequireSession";
+import { SharedStoresHydrator } from "@/shared/layout/SharedStoresHydrator";
 import { IconGrid, IconSettings, IconStorefront } from "@/shared/ui/icons";
-import { mockAdminProfile } from "../data/mockAdmin";
 import { countByStatus } from "../lib/restaurants";
-import { rehydrateSharedStores, useCatalogStore } from "@/shared/stores";
+import { useCatalogStore } from "@/shared/stores";
 import { useSettingsStore } from "../stores/settingsStore";
 
 export function AdminDashboardLayout({ children }: { children: ReactNode }) {
@@ -19,7 +20,6 @@ export function AdminDashboardLayout({ children }: { children: ReactNode }) {
 
   // Load the saved data after the first render (see usePersistHydrated).
   useEffect(() => {
-    rehydrateSharedStores();
     void useSettingsStore.persist.rehydrate();
   }, []);
 
@@ -58,12 +58,19 @@ export function AdminDashboardLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <DashboardShell
-      workspace="Panel de administración"
-      navGroups={navGroups}
-      profile={mockAdminProfile}
-    >
-      {children}
-    </DashboardShell>
+    <>
+      <SharedStoresHydrator />
+      <RequireSession roles={["admin"]}>
+        {(user) => (
+          <DashboardShell
+            workspace="Panel de administración"
+            navGroups={navGroups}
+            profile={{ name: user.name, role: "Administrador" }}
+          >
+            {children}
+          </DashboardShell>
+        )}
+      </RequireSession>
+    </>
   );
 }

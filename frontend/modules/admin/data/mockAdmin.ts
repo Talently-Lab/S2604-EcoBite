@@ -1,13 +1,7 @@
 import type {
-  AdminProfile,
   GeneralSettings,
   PlatformMetrics,
 } from "../types";
-
-export const mockAdminProfile: AdminProfile = {
-  name: "Gabi Ríos",
-  role: "Administradora",
-};
 
 export const mockGeneralSettings: GeneralSettings = {
   platformName: "EcoBite",

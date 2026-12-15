@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { restaurantDashboardRoutes } from "@/shared/config/routes";
 import {
   DashboardShell,
   type DashboardNavGroup,
 } from "@/shared/layout/DashboardShell";
+import { RequireSession } from "@/shared/layout/RequireSession";
+import { SharedStoresHydrator } from "@/shared/layout/SharedStoresHydrator";
 import {
   IconDish,
   IconReceipt,
   IconRecycle,
   IconUsers,
 } from "@/shared/ui/icons";
-import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
-import { rehydrateSharedStores, useCatalogStore } from "@/shared/stores";
+import type { SessionUser } from "@/shared/types/session";
+import { getMyRestaurantName } from "../services/restaurantService";
 
 const navGroups: DashboardNavGroup[] = [
   {
@@ -58,15 +60,36 @@ export function RestaurantDashboardLayout({
 }: {
   children: ReactNode;
 }) {
-  const restaurantName = useCatalogStore(
-    (state) =>
-      state.restaurants.find(
-        (restaurant) => restaurant.id === MOCK_PORTAL_RESTAURANT_ID,
-      )?.name ?? "Mi restaurante",
+  return (
+    <>
+      <SharedStoresHydrator />
+      <RequireSession roles={["restaurante"]}>
+        {(user) => <PortalShell user={user}>{children}</PortalShell>}
+      </RequireSession>
+    </>
   );
+}
+
+function PortalShell({
+  user,
+  children,
+}: {
+  user: SessionUser;
+  children: ReactNode;
+}) {
+  // The account name until the restaurant's own name arrives.
+  const [restaurantName, setRestaurantName] = useState(user.name);
 
   useEffect(() => {
-    rehydrateSharedStores();
+    let active = true;
+    getMyRestaurantName()
+      .then((name) => {
+        if (active) setRestaurantName(name);
+      })
+      .catch((error) => console.error("No se pudo cargar el restaurante:", error));
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
