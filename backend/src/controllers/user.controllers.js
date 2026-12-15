@@ -1,5 +1,19 @@
-import { actualizarDireccionUsuario, obtenerDireccionUsuario, actualizarNombreUsuario,  actualizarTelefonoUsuario, actualizarPerfilUsuario, actualizarZonaUsuario } from "../repositories/user.repository.js";
+import { actualizarDireccionUsuario, obtenerDireccionUsuario, obtenerZonasCobertura, actualizarNombreUsuario,  actualizarTelefonoUsuario, actualizarPerfilUsuario, actualizarZonaUsuario } from "../repositories/user.repository.js";
 import { geocodeAddress } from "../services/geocoding.service.js";
+
+export async function obtenerZonasController(req, res) {
+  try {
+    const zonas = await obtenerZonasCobertura();
+
+    return res.status(200).json(zonas);
+  } catch (error) {
+    console.error("Error al obtener las zonas de cobertura:", error);
+
+    return res.status(500).json({
+      message: "Error al obtener las zonas de cobertura"
+    });
+  }
+}
 
 export async function actualizarDireccionController(req, res) {
   try {
@@ -173,7 +187,14 @@ export async function actualizarTelefonoController(req, res) {
 export async function actualizarPerfilController(req, res) {
   try {
     const usuarioId = req.user.id;
-    const { nombre, telefono, direccion } = req.body;
+    const body = req.body ?? {};
+    const { nombre, telefono, direccion, zona_id } = body;
+
+    if (typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({
+        message: "Los datos del perfil no son válidos"
+      });
+    }
 
     const datos = {};
 
@@ -198,43 +219,61 @@ export async function actualizarPerfilController(req, res) {
 
     // Teléfono
     if (telefono !== undefined) {
-      if (typeof telefono !== "string" || !telefono.trim()) {
+      if (telefono === null || (typeof telefono === "string" && !telefono.trim())) {
+        datos.telefono = null;
+      } else if (typeof telefono !== "string") {
         return res.status(400).json({
           message: "El teléfono no es válido"
         });
+      } else {
+        const telefonoNormalizado = telefono.trim();
+
+        if (telefonoNormalizado.length > 30) {
+          return res.status(400).json({
+            message: "El teléfono no puede superar los 30 caracteres"
+          });
+        }
+
+        datos.telefono = telefonoNormalizado;
       }
-
-      const telefonoNormalizado = telefono.trim();
-
-      if (telefonoNormalizado.length > 30) {
-        return res.status(400).json({
-          message: "El teléfono no puede superar los 30 caracteres"
-        });
-      }
-
-      datos.telefono = telefonoNormalizado;
     }
 
     // Dirección
     if (direccion !== undefined) {
-      if (typeof direccion !== "string" || !direccion.trim()) {
+      if (direccion === null || (typeof direccion === "string" && !direccion.trim())) {
+        datos.direccion = null;
+        datos.latitud = null;
+        datos.longitud = null;
+      } else if (typeof direccion !== "string") {
         return res.status(400).json({
           message: "La dirección no es válida"
         });
+      } else {
+        const direccionNormalizada = direccion.trim();
+        const coordenadas = await geocodeAddress(direccionNormalizada);
+
+        if (!coordenadas) {
+          return res.status(400).json({
+            message: "No se pudo encontrar la dirección"
+          });
+        }
+
+        datos.direccion = direccionNormalizada;
+        datos.latitud = coordenadas.latitud;
+        datos.longitud = coordenadas.longitud;
       }
+    }
 
-      const direccionNormalizada = direccion.trim();
-      const coordenadas = await geocodeAddress(direccionNormalizada);
+    if (zona_id !== undefined) {
+      const zonaId = Number(zona_id);
 
-      if (!coordenadas) {
+      if (!Number.isInteger(zonaId) || zonaId <= 0) {
         return res.status(400).json({
-          message: "No se pudo encontrar la dirección"
+          message: "Debes seleccionar una zona válida"
         });
       }
 
-      datos.direccion = direccionNormalizada;
-      datos.latitud = coordenadas.latitud;
-      datos.longitud = coordenadas.longitud;
+      datos.zona_id = zonaId;
     }
 
     if (Object.keys(datos).length === 0) {
@@ -248,6 +287,12 @@ export async function actualizarPerfilController(req, res) {
     if (!actualizado) {
       return res.status(404).json({
         message: "Usuario no encontrado"
+      });
+    }
+
+    if (actualizado.zonaNotFound) {
+      return res.status(404).json({
+        message: "Zona de cobertura no encontrada"
       });
     }
 

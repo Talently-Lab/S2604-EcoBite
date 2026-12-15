@@ -417,26 +417,95 @@ export async function saveRestaurantSchedule(restauranteId, horarios) {
   }
 }
 
-// Actualizar el perfil del restaurante
+// Actualizar el perfil del restaurante y reemplazar su zona, si se indicó.
 export async function updateRestaurantProfile({
   restauranteId,
+  nombre,
+  direccion,
+  latitud,
+  longitud,
   descripcion,
   imagen_url,
+  zona_id,
 }) {
-  await db.query(
-    `UPDATE restaurantes
-     SET descripcion = ?,
-         imagen_url = ?
-     WHERE id = ?`,
-    [descripcion, imagen_url, restauranteId]
-  );
+  const connection = await db.getConnection();
 
-  const [rows] = await db.query(
-    `SELECT * FROM restaurantes WHERE id = ?`,
-    [restauranteId]
-  );
+  try {
+    await connection.beginTransaction();
 
-  return rows[0] ?? null;
+    if (zona_id !== undefined) {
+      const [zonas] = await connection.query(
+        `SELECT id
+         FROM zonas_cobertura
+         WHERE id = ?`,
+        [zona_id]
+      );
+
+      if (zonas.length === 0) {
+        await connection.rollback();
+        return { zoneNotFound: true };
+      }
+    }
+
+    const campos = [
+      ["nombre", nombre],
+      ["direccion", direccion],
+      ["latitud", latitud],
+      ["longitud", longitud],
+      ["descripcion", descripcion],
+      ["imagen_url", imagen_url],
+    ].filter(([, valor]) => valor !== undefined);
+
+    if (campos.length > 0) {
+      const columnas = campos
+        .map(([columna]) => `${columna} = ?`)
+        .join(", ");
+
+      await connection.query(
+        `UPDATE restaurantes
+         SET ${columnas}
+         WHERE id = ?`,
+        [...campos.map(([, valor]) => valor), restauranteId]
+      );
+    }
+
+    if (zona_id !== undefined) {
+      await connection.query(
+        `DELETE FROM restaurante_zonas
+         WHERE restaurante_id = ?`,
+        [restauranteId]
+      );
+
+      await connection.query(
+        `INSERT INTO restaurante_zonas (restaurante_id, zona_id)
+         VALUES (?, ?)`,
+        [restauranteId, zona_id]
+      );
+    }
+
+    await connection.commit();
+
+    const [rows] = await connection.query(
+      `SELECT
+         r.*,
+         (
+           SELECT rz.zona_id
+           FROM restaurante_zonas rz
+           WHERE rz.restaurante_id = r.id
+           LIMIT 1
+         ) AS zona_id
+       FROM restaurantes r
+       WHERE r.id = ?`,
+      [restauranteId]
+    );
+
+    return rows[0] ?? null;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 // Actualizar la zona de cobertura del restaurante

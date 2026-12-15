@@ -9,6 +9,7 @@ import {
   updateRestaurantProfile,
   actualizarZonaRestaurante,
 } from "../repositories/restaurant.repository.js";
+import { geocodeAddress } from "../services/geocoding.service.js";
 
 const DIAS_SEMANA = [
   "Lunes",
@@ -221,9 +222,52 @@ export async function saveMyRestaurantScheduleController(req, res) {
 // Actualizar el perfil del restaurante autenticado
 export async function updateMyRestaurantProfileController(req, res) {
   try {
-    const { descripcion, imagen_url } = req.body;
+    const body = req.body ?? {};
+    const { nombre, direccion, descripcion, imagen_url, zona_id } = body;
+
+    if (typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({
+        message: "Los datos del perfil no son válidos",
+      });
+    }
+
+    if (Object.keys(body).length === 0) {
+      return res.status(400).json({
+        message: "No se recibieron campos para actualizar",
+      });
+    }
+
+    if (Object.hasOwn(body, "zonas")) {
+      return res.status(400).json({
+        message: "Solo puedes seleccionar una zona",
+      });
+    }
+
+    if (nombre !== undefined) {
+      if (typeof nombre !== "string" || !nombre.trim()) {
+        return res.status(400).json({
+          message: "El nombre no es válido",
+        });
+      }
+
+      if (nombre.trim().length < 2 || nombre.trim().length > 100) {
+        return res.status(400).json({
+          message: "El nombre debe tener entre 2 y 100 caracteres",
+        });
+      }
+    }
 
     if (
+      direccion !== undefined &&
+      (typeof direccion !== "string" || !direccion.trim())
+    ) {
+      return res.status(400).json({
+        message: "La dirección no es válida",
+      });
+    }
+
+    if (
+      descripcion !== undefined &&
       descripcion !== null &&
       typeof descripcion !== "string"
     ) {
@@ -232,7 +276,7 @@ export async function updateMyRestaurantProfileController(req, res) {
       });
     }
 
-    if (imagen_url !== null) {
+    if (imagen_url !== undefined && imagen_url !== null) {
       if (typeof imagen_url !== "string") {
         return res.status(400).json({
           message: "La imagen debe ser una URL o null",
@@ -252,6 +296,15 @@ export async function updateMyRestaurantProfileController(req, res) {
       }
     }
 
+    if (
+      zona_id !== undefined &&
+      (!Number.isInteger(zona_id) || zona_id <= 0)
+    ) {
+      return res.status(400).json({
+        message: "Debes seleccionar una sola zona válida",
+      });
+    }
+
     const restaurant = await getRestaurantByUserId(req.user.id);
 
     if (!restaurant) {
@@ -260,17 +313,51 @@ export async function updateMyRestaurantProfileController(req, res) {
       });
     }
 
-    const updatedRestaurant = await updateRestaurantProfile({
+    const datosActualizacion = {};
+
+    if (nombre !== undefined) {
+      datosActualizacion.nombre = nombre.trim();
+    }
+
+    if (direccion !== undefined) {
+      const direccionNormalizada = direccion.trim();
+      const coordenadas = await geocodeAddress(direccionNormalizada);
+
+      if (!coordenadas) {
+        return res.status(400).json({
+          message: "No se pudo encontrar la dirección",
+        });
+      }
+
+      datosActualizacion.direccion = direccionNormalizada;
+      datosActualizacion.latitud = coordenadas.latitud;
+      datosActualizacion.longitud = coordenadas.longitud;
+    }
+
+    if (descripcion !== undefined) {
+      datosActualizacion.descripcion = descripcion;
+    }
+
+    if (imagen_url !== undefined) {
+      datosActualizacion.imagen_url = imagen_url;
+    }
+
+    const resultado = await updateRestaurantProfile({
       restauranteId: restaurant.id,
-      descripcion,
-      imagen_url,
+      ...datosActualizacion,
+      zona_id,
     });
+
+    if (resultado?.zoneNotFound) {
+      return res.status(404).json({
+        message: "Zona de cobertura no encontrada",
+      });
+    }
 
     return res.status(200).json({
       message: "Perfil del restaurante actualizado correctamente",
-      restaurant: updatedRestaurant,
+      restaurant: resultado,
     });
-    
   } catch (error) {
     console.error("Error al actualizar el perfil:", error);
 
