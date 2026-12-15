@@ -239,6 +239,15 @@ export function IconEye(props: IconProps) {
   );
 }
 
+/** Crossed-out eye: "hide" counterpart of `IconEye`. */
+export function IconEyeOff(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.4 17.4 0 0 1-2.6 3.4M14.1 14.2a2.8 2.8 0 0 1-4.2-3.9M6.6 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5a9.4 9.4 0 0 0 4.9-1.4M3.5 3.5l17 17" />
+    </Base>
+  );
+}
+
 export function IconLogout(props: IconProps) {
   return (
     <Base {...props}>
