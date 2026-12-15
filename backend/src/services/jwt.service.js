@@ -12,7 +12,7 @@ export function generateToken(user){
     perfil_completado: user.perfil_completado
   }
 
-  const token = jwt.sign(payload, process.env.SECRET_KEY_JWT, {expiresIn: "1h"});
+  const token = jwt.sign(payload, process.env.SECRET_KEY_JWT, {expiresIn: "2h"});
 
   return token;
 }

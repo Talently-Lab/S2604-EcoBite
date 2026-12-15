@@ -18,6 +18,16 @@ export async function findUserByEmail(email){
   return rows[0];
 }
 
+export async function obtenerZonasCobertura() {
+  const [rows] = await db.query(
+    `SELECT id, nombre
+     FROM zonas_cobertura
+     ORDER BY nombre ASC`
+  );
+
+  return rows;
+}
+
 export async function findUserById(usuarioId) {
   const [rows] = await db.query(
     `SELECT
@@ -28,8 +38,25 @@ export async function findUserById(usuarioId) {
       rol,
       perfil_completado,
       direccion,
+      telefono,
       latitud,
-      longitud
+      longitud,
+      (
+        SELECT z.id
+        FROM usuario_zonas uz
+        INNER JOIN zonas_cobertura z
+          ON z.id = uz.zona_id
+        WHERE uz.usuario_id = users.id
+        LIMIT 1
+      ) AS zona_id,
+      (
+        SELECT z.nombre
+        FROM usuario_zonas uz
+        INNER JOIN zonas_cobertura z
+          ON z.id = uz.zona_id
+        WHERE uz.usuario_id = users.id
+        LIMIT 1
+      ) AS zona
     FROM users
     WHERE id = ?`,
     [usuarioId]
@@ -134,6 +161,7 @@ export async function actualizarTelefonoUsuario(usuarioId, telefono) {
 
 
 export async function actualizarPerfilUsuario(usuarioId, datos) {
+  const connection = await db.getConnection();
   const camposPermitidos = {
     nombre: datos.nombre,
     telefono: datos.telefono,
@@ -145,22 +173,70 @@ export async function actualizarPerfilUsuario(usuarioId, datos) {
   const campos = Object.entries(camposPermitidos)
     .filter(([, valor]) => valor !== undefined);
 
-  if (campos.length === 0) {
-    return false;
+  try {
+    await connection.beginTransaction();
+
+    const [usuarios] = await connection.query(
+      `SELECT id
+       FROM users
+       WHERE id = ?`,
+      [usuarioId]
+    );
+
+    if (usuarios.length === 0) {
+      await connection.rollback();
+      return false;
+    }
+
+    if (datos.zona_id !== undefined) {
+      const [zonas] = await connection.query(
+        `SELECT id
+         FROM zonas_cobertura
+         WHERE id = ?`,
+        [datos.zona_id]
+      );
+
+      if (zonas.length === 0) {
+        await connection.rollback();
+        return { zoneNotFound: true };
+      }
+    }
+
+    if (campos.length > 0) {
+      const columnas = campos
+        .map(([campo]) => `${campo} = ?`)
+        .join(", ");
+
+      const valores = campos.map(([, valor]) => valor);
+
+      await connection.query(
+        `UPDATE users SET ${columnas} WHERE id = ?`,
+        [...valores, usuarioId]
+      );
+    }
+
+    if (datos.zona_id !== undefined) {
+      await connection.query(
+        `DELETE FROM usuario_zonas
+         WHERE usuario_id = ?`,
+        [usuarioId]
+      );
+
+      await connection.query(
+        `INSERT INTO usuario_zonas (usuario_id, zona_id)
+         VALUES (?, ?)`,
+        [usuarioId, datos.zona_id]
+      );
+    }
+
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
   }
-
-  const columnas = campos
-    .map(([campo]) => `${campo} = ?`)
-    .join(", ");
-
-  const valores = campos.map(([, valor]) => valor);
-
-  const [result] = await db.query(
-    `UPDATE users SET ${columnas} WHERE id = ?`,
-    [...valores, usuarioId]
-  );
-
-  return result.affectedRows > 0;
 }
 
 export async function actualizarZonaUsuario(usuarioId, zonaId) {

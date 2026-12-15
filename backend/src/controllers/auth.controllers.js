@@ -6,6 +6,7 @@ import {
 import {
   findUserByGoogleId,
   findUserByEmail,
+  findUserById,
   updateUserGoogleId,
   createUser
 } from "../repositories/user.repository.js";
@@ -344,6 +345,12 @@ export async function login(req, res) {
       });
     }
 
+    if (!user.password_hash) {
+      return res.status(401).json({
+        message: "Esta cuenta inicia sesión con Google"
+      });
+    }
+
     const passwordValid = await bcrypt.compare(
       password,
       user.password_hash
@@ -380,14 +387,33 @@ export function logout(req, res) {
 }
 
 
-export function getMe(req, res) {
-  res.json({
-    id: req.user.id,
-    name: req.user.name,
-    email: req.user.email,
-    avatar_url: req.user.avatar_url,
-    rol: req.user.rol,
-    perfil_completado: req.user.perfil_completado
-  });
-}
+export async function getMe(req, res) {
+  try {
+    const user = await findUserById(req.user.id);
 
+    if (!user) {
+      return res.status(404).json({
+        message: "Usuario no encontrado"
+      });
+    }
+
+    return res.status(200).json({
+      id: user.id,
+      name: user.nombre,
+      email: user.email,
+      avatar_url: user.avatar_url,
+      rol: user.rol,
+      perfil_completado: user.perfil_completado,
+      direccion: user.direccion,
+      telefono: user.telefono,
+      zona_id: user.zona_id,
+      zona: user.zona
+    });
+  } catch (error) {
+    console.error("Error al obtener el usuario autenticado:", error);
+
+    return res.status(500).json({
+      message: "Error al obtener los datos del usuario"
+    });
+  }
+}
