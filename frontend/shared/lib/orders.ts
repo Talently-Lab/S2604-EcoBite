@@ -4,6 +4,7 @@ export const orderStatusLabels: Record<OrderStatus, string> = {
   pending: "Pendiente",
   preparing: "En preparación",
   ready: "Listo",
+  onTheWay: "En camino",
   delivered: "Entregado",
   cancelled: "Cancelado",
 };

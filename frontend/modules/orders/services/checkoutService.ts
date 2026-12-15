@@ -1,22 +1,37 @@
-import { API_URL, USE_MOCKS } from "@/shared/config/env";
+import { apiErrorMessage, apiFetch } from "@/shared/lib/api";
 import { groupCartLines } from "@/shared/lib/cart";
-import type { DeliveryZone } from "@/shared/lib/delivery";
-import {
-  buildOrder,
-  newGroupId,
-  nextOrderIds,
-} from "@/shared/lib/orderFactory";
-import { useOrdersStore } from "@/shared/stores";
+import { useRemoteData, type RemoteData } from "@/shared/lib/useRemoteData";
 import type { CartLine } from "@/shared/types/cart";
 import type { PaymentMethod, TransportType } from "@/shared/types/order";
-import type { SessionUser } from "@/shared/types/session";
+import type { Zone } from "@/shared/types/zone";
+
+/** Raw response of `GET /transports`. */
+interface TransportsApiResponse {
+  transportes: { tipo_transporte: TransportType; costo_envio: number | string }[];
+}
+
+export type TransportFees = Partial<Record<TransportType, number>>;
+
+async function getTransportFees(): Promise<TransportFees> {
+  const data = await apiFetch<TransportsApiResponse>("/transports");
+  return Object.fromEntries(
+    data.transportes.map((item) => [
+      item.tipo_transporte,
+      Number(item.costo_envio),
+    ]),
+  );
+}
+
+/** Delivery fee per restaurant of each active transport. */
+export function useTransportFees(): RemoteData<TransportFees> {
+  return useRemoteData(getTransportFees, "transports");
+}
 
 export type PlaceOrderInput = {
-  customer: SessionUser;
   lines: CartLine[];
   /** Street, number and apartment. */
   street: string;
-  zone: DeliveryZone;
+  zone: Zone;
   phone?: string;
   transport: TransportType;
   paymentMethod: PaymentMethod;
@@ -27,6 +42,15 @@ export type PlaceOrderResult =
   | { success: true; groupId: string }
   | { success: false; error: string };
 
+interface PlaceOrderApiResponse {
+  compra: { grupo_pedido_id: number };
+}
+
+/**
+ * Creates one order per restaurant of the cart (`POST /orders`). The backend
+ * checks that restaurants are open and products active, and calculates the
+ * delivery fee and the CO₂.
+ */
 export async function placeOrder(
   input: PlaceOrderInput,
 ): Promise<PlaceOrderResult> {
@@ -34,44 +58,19 @@ export async function placeOrder(
   if (groups.length === 0)
     return { success: false, error: "Tu carrito está vacío" };
 
-  if (USE_MOCKS) {
-    const { orders, addOrders } = useOrdersStore.getState();
-    const ids = nextOrderIds(orders, groups.length);
-    const groupId = newGroupId();
-    const createdAt = new Date().toISOString();
-    addOrders(
-      groups.map((group, index) =>
-        buildOrder({
-          id: ids[index],
-          groupId,
-          restaurantId: group.restaurantId,
-          restaurantName: group.restaurantName,
-          customer: {
-            id: input.customer.id,
-            name: input.customer.name,
-            phone: input.phone,
-          },
-          street: input.street,
-          zone: input.zone,
-          transport: input.transport,
-          lines: group.lines,
-          createdAt,
-          paymentMethod: input.paymentMethod,
-          notes: input.notes,
-        }),
-      ),
-    );
-    return { success: true, groupId };
-  }
-
   try {
-    const response = await fetch(`${API_URL}/orders`, {
+    const data = await apiFetch<PlaceOrderApiResponse>("/orders", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        direccion_entrega: `${input.street}, ${input.zone}`,
+      fallbackError: "No pudimos confirmar tu pedido",
+      body: {
+        // The zone goes in `zona_id`: the backend looks up only this text on
+        // the map, and a zone name appended to it can make it fail.
+        direccion_entrega: input.street,
+        zona_id: input.zone.id,
         tipo_transporte: input.transport,
+        medio_pago: input.paymentMethod,
+        telefono_contacto: input.phone,
+        notas_entrega: input.notes,
         pedidos: groups.map((group) => ({
           restaurante_id: group.restaurantId,
           productos: group.lines.map((line) => ({
@@ -79,20 +78,10 @@ export async function placeOrder(
             cantidad: line.quantity,
           })),
         })),
-      }),
+      },
     });
-    const json = await response.json().catch(() => null);
-    if (!response.ok)
-      return {
-        success: false,
-        error: json?.message ?? "No pudimos confirmar tu pedido",
-      };
-    // TODO: confirm the field name of the purchase id in `compra` with the backend.
-    const groupId = json?.compra?.grupo_pedido_id ?? json?.compra?.id;
-    return groupId
-      ? { success: true, groupId: String(groupId) }
-      : { success: false, error: "No pudimos confirmar tu pedido" };
-  } catch {
-    return { success: false, error: "Error de conexión con el servidor" };
+    return { success: true, groupId: String(data.compra.grupo_pedido_id) };
+  } catch (error) {
+    return { success: false, error: apiErrorMessage(error) };
   }
 }

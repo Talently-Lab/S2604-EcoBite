@@ -2,8 +2,9 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { DELIVERY_ZONES, isDeliveryZone } from "@/shared/lib/delivery";
+import { formatList } from "@/shared/lib/format";
 import { saveProfile } from "@/shared/services/sessionService";
+import { useZones } from "@/shared/services/zonesService";
 import type { SessionUser } from "@/shared/types/session";
 import {
   FormField,
@@ -31,17 +32,19 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
   const [draft, setDraft] = useState<Draft>(() => draftFrom(user));
   const [errors, setErrors] = useState<Errors>({});
   const [isSaving, setIsSaving] = useState(false);
+  const zones = useZones();
 
   const saved = draftFrom(user);
   const isDirty = (Object.keys(draft) as Field[]).some(
     (field) => draft[field] !== saved[field],
   );
 
+  const zoneNames = (zones.data ?? []).map((zone) => zone.name);
   // A saved zone outside the delivery list stays selectable.
-  const zoneOptions: string[] =
-    draft.zone && !isDeliveryZone(draft.zone)
-      ? [draft.zone, ...DELIVERY_ZONES]
-      : [...DELIVERY_ZONES];
+  const zoneOptions =
+    draft.zone && !zoneNames.includes(draft.zone)
+      ? [draft.zone, ...zoneNames]
+      : zoneNames;
 
   const update = (field: Field) => (event: { target: { value: string } }) =>
     setDraft((current) => ({ ...current, [field]: event.target.value }));
@@ -161,8 +164,8 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
           Dirección de entrega
         </h2>
         <p className="mt-1 text-body-small text-ink-2">
-          Tu dirección guardada completa el checkout automáticamente. Repartimos
-          en Palermo, Recoleta y Belgrano.
+          Tu dirección guardada completa el checkout automáticamente.
+          {zoneNames.length > 0 && ` Repartimos en ${formatList(zoneNames)}.`}
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-[2fr_1fr]">
           <FormField
@@ -179,7 +182,14 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
               className={fieldControlClasses}
             />
           </FormField>
-          <FormField label="Barrio" htmlFor={id("zone")} error={errors.zone}>
+          <FormField
+            label="Barrio"
+            htmlFor={id("zone")}
+            error={
+              errors.zone ??
+              (zones.error ? "No pudimos cargar los barrios" : undefined)
+            }
+          >
             <select
               id={id("zone")}
               value={draft.zone}

@@ -53,7 +53,9 @@ const parseTab = (value: string | null): AccountTab =>
   value === "settings" ? "settings" : "orders";
 
 function Account({ user }: { user: SessionUser }) {
-  const { orders, loading, error } = useCustomerOrders(user.id);
+  const { data, loading, error, reload } = useCustomerOrders(user);
+  const orders = useMemo(() => data ?? [], [data]);
+  const [reordering, setReordering] = useState(false);
   const cartLines = useCartStore((state) => state.lines);
   const replaceCart = useCartStore((state) => state.replaceLines);
   const openCart = useCartStore((state) => state.open);
@@ -93,8 +95,18 @@ function Account({ user }: { user: SessionUser }) {
     else toast.success(message.text);
   }
 
-  function reorder(purchaseOrders: Order[]) {
-    const result = buildReorderLines(purchaseOrders);
+  async function reorder(purchaseOrders: Order[]) {
+    if (reordering) return;
+    setReordering(true);
+    let result: ReorderPlan;
+    try {
+      result = await buildReorderLines(purchaseOrders);
+    } catch {
+      toast.error("No pudimos revisar los productos. Probá de nuevo en un rato.");
+      return;
+    } finally {
+      setReordering(false);
+    }
     // Nothing can be added: the cart stays as it is.
     if (result.lines.length === 0) {
       toast.error(
@@ -112,8 +124,10 @@ function Account({ user }: { user: SessionUser }) {
   async function confirmCancel() {
     if (!cancelling) return;
     const result = await cancelOrder(cancelling);
-    if (result.success) toast.success(`Pedido #${cancelling.id} cancelado`);
-    else toast.error(result.error);
+    if (result.success) {
+      toast.success(`Pedido #${cancelling.id} cancelado`);
+      reload();
+    } else toast.error(result.error);
     setCancelling(null);
   }
 
@@ -163,7 +177,7 @@ function Account({ user }: { user: SessionUser }) {
                 <OrderGroupCard
                   group={group}
                   onDetail={() => setDetailGroupId(group.groupId)}
-                  onReorder={() => reorder(group.orders)}
+                  onReorder={() => void reorder(group.orders)}
                 />
               </li>
             ))}
@@ -229,7 +243,7 @@ function Account({ user }: { user: SessionUser }) {
             icon={<IconCo2Down />}
           />
           <StatCard
-            label="Envases compostables"
+            label="Envases sustentables"
             value={loading ? "—" : formatNumber(impact.packages)}
             icon={<IconCompostBox />}
           />

@@ -1,10 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { formatList } from "@/shared/lib/format";
+import { useZones } from "@/shared/services/zonesService";
 import { IconSettings } from "@/shared/ui/icons";
 import { FilterPanel } from "../components/FilterPanel";
 import { RestaurantList } from "../components/RestaurantList";
-import { ALL_FILTER, sortAndFilter, sortOptions } from "../lib/filters";
+import {
+  ALL_FILTER,
+  cuisineOptions,
+  sortAndFilter,
+  sortOptions,
+} from "../lib/filters";
 import { useExploreRestaurants } from "../lib/restaurantData";
 import type { SortOption } from "../types";
 
@@ -15,7 +22,11 @@ export function ExplorePage() {
   const [filters, setFilters] = useState<string[]>([]);
   const [areFiltersOpen, setAreFiltersOpen] = useState(false);
   const { restaurants, loading, error } = useExploreRestaurants();
+  const zones = useZones();
+  const zoneNames = (zones.data ?? []).map((zone) => zone.name);
 
+  const cuisines = useMemo(() => cuisineOptions(restaurants), [restaurants]);
+  // Without the clock as a dependency: a new list sends the pagination back to page 1.
   const visibleRestaurants = useMemo(
     () => sortAndFilter(restaurants, sortBy, filters),
     [restaurants, sortBy, filters],
@@ -29,7 +40,8 @@ export function ExplorePage() {
     <div className="mx-auto w-full max-w-295 px-6 py-10">
       <header>
         <p className="text-footer tracking-[0.08em] text-eco-700 uppercase">
-          Explorar · Palermo, Recoleta y Belgrano
+          Explorar
+          {zoneNames.length > 0 && ` · ${formatList(zoneNames)}`}
         </p>
         <h1 className="mt-2 font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] font-bold tracking-tight text-balance text-forest">
           Restaurantes eco-friendly{" "}
@@ -93,6 +105,7 @@ export function ExplorePage() {
         <aside className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <FilterPanel
             id={FILTER_PANEL_ID}
+            cuisineOptions={cuisines}
             filters={filters}
             onFiltersChange={setFilters}
             isOpenOnMobile={areFiltersOpen}

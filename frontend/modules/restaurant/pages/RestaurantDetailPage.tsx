@@ -9,13 +9,13 @@ import {
   routes,
   withNextParam,
 } from "@/shared/config/routes";
-import { isOpenNow } from "@/shared/lib/openingHours";
+import { hoursOn, isScheduleOpen } from "@/shared/lib/openingHours";
 import { useNow } from "@/shared/lib/useNow";
 import { useCartStore, useSessionStore } from "@/shared/stores";
-import type { Dish } from "@/shared/types/dish";
-import type { CatalogRestaurant } from "@/shared/types/restaurant";
+import type { MenuDish } from "@/shared/types/dish";
+import type { Restaurant } from "@/shared/types/restaurant";
 import { buttonStyles } from "@/shared/ui/buttonStyles";
-import { IconClock, IconLeaf, IconPin } from "@/shared/ui/icons";
+import { IconClock, IconPin } from "@/shared/ui/icons";
 import { DishCard } from "../components/DishCard";
 import {
   Co2SavedBadge,
@@ -32,7 +32,7 @@ const menuSortOptions: { value: MenuSort; label: string }[] = [
   { value: "name", label: "Nombre" },
 ];
 
-function sortDishes(dishes: Dish[], sort: MenuSort) {
+function sortDishes(dishes: MenuDish[], sort: MenuSort) {
   const sorted = [...dishes];
   if (sort === "priceAsc") sorted.sort((a, b) => a.price - b.price);
   if (sort === "priceDesc") sorted.sort((a, b) => b.price - a.price);
@@ -83,8 +83,8 @@ function RestaurantDetail({
   restaurant,
   dishes,
 }: {
-  restaurant: CatalogRestaurant;
-  dishes: Dish[];
+  restaurant: Restaurant;
+  dishes: MenuDish[];
 }) {
   const addItem = useCartStore((state) => state.addItem);
   const router = useRouter();
@@ -95,10 +95,13 @@ function RestaurantDetail({
 
   const closedNoticeId = useId();
   const now = useNow();
-  const isOpen = isOpenNow(restaurant.openingTime, restaurant.closingTime, now);
-  const Badge = sustainabilityBadges[restaurant.sustainabilityBadge];
+  const isOpen = isScheduleOpen(restaurant.schedule, now);
+  const todayHours = hoursOn(restaurant.schedule, now);
+  const Badge = restaurant.sustainabilityBadge
+    ? sustainabilityBadges[restaurant.sustainabilityBadge]
+    : null;
 
-  function addToCart(dish: Dish) {
+  function addToCart(dish: MenuDish) {
     if (!sessionHydrated || !isOpen) return;
     if (!hasSession) {
       router.push(
@@ -134,52 +137,49 @@ function RestaurantDetail({
               : "linear-gradient(135deg, var(--color-eco-100), var(--color-olive-cream))",
           }}
         >
-          {restaurant.certified && (
-            <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold tracking-wide text-forest-2 uppercase shadow-sm">
-              <IconLeaf size={14} /> Certificado EcoBite
-            </span>
-          )}
         </div>
 
         <div>
           <p className="text-footer tracking-[0.08em] text-eco-700 uppercase">
-            Restaurante EcoBite · {restaurant.zone}
+            Restaurante EcoBite
           </p>
           <h1 className="mt-2 font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] font-bold tracking-tight text-forest">
             {restaurant.name}
           </h1>
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-small text-ink-2">
-            <span className="font-semibold text-ink">
-              {restaurant.rating > 0
-                ? `★ ${restaurant.rating.toLocaleString("es-AR")}`
-                : "Nuevo en EcoBite"}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{restaurant.category}</span>
-          </p>
+          {restaurant.cuisine && (
+            <p className="mt-3 text-body-small text-ink-2">
+              {restaurant.cuisine}
+            </p>
+          )}
           {restaurant.description && (
             <p className="mt-4 max-w-120 text-body text-ink-2">
               {restaurant.description}
             </p>
           )}
 
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {Badge && (
-              <li>
-                <Badge />
-              </li>
-            )}
-            <li>
-              <Co2SavedBadge grams={String(restaurant.co2PerOrderGrams)} />
-            </li>
-          </ul>
+          {(Badge || restaurant.co2SavedKg > 0) && (
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {Badge && (
+                <li>
+                  <Badge />
+                </li>
+              )}
+              {restaurant.co2SavedKg > 0 && (
+                <li>
+                  <Co2SavedBadge kg={restaurant.co2SavedKg} />
+                </li>
+              )}
+            </ul>
+          )}
 
           <dl className="mt-5 grid gap-2 text-body-small text-ink-2">
             <div className="flex items-center gap-2">
               <dt className="sr-only">Horario</dt>
               <IconClock size={18} className="text-eco-700" />
               <dd>
-                {restaurant.openingTime} a {restaurant.closingTime} ·{" "}
+                {todayHours
+                  ? `${todayHours.openingTime} a ${todayHours.closingTime} · `
+                  : "Sin horario para hoy · "}
                 <span
                   className={
                     isOpen
@@ -215,7 +215,7 @@ function RestaurantDetail({
               El menú <span className="text-terracotta">que te hace bien.</span>
             </h2>
             <p className="mt-1 text-body-small text-ink-2">
-              Elegí tus favoritos. Cada envase es compostable.
+              Elegí tus favoritos. Cada plato indica su tipo de envase.
             </p>
           </div>
           <label className="flex items-center gap-2 text-body-small text-ink-2">
@@ -241,8 +241,10 @@ function RestaurantDetail({
           >
             <IconClock size={20} className="mt-px shrink-0" />
             <span>
-              <strong>Este local está cerrado ahora.</strong> Podés ver el menú
-              y pedir desde las {restaurant.openingTime}.
+              <strong>Este local está cerrado ahora.</strong>{" "}
+              {todayHours
+                ? `Podés ver el menú y pedir desde las ${todayHours.openingTime}.`
+                : "No tiene horario para hoy: podés ver el menú, pero no pedir."}
             </span>
           </p>
         )}
@@ -265,10 +267,6 @@ function RestaurantDetail({
             ))}
           </ul>
         )}
-        <p className="mt-8 text-footer font-normal text-ink-3">
-          El impacto de CO₂ es una estimación por pedido según la distancia y el
-          tipo de entrega.
-        </p>
       </section>
     </>
   );

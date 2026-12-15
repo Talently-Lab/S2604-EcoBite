@@ -1,28 +1,30 @@
 import Link from "next/link";
 import { restaurantDetailRoute } from "@/shared/config/routes";
-import { isOpenNow } from "@/shared/lib/openingHours";
+import { formatKg } from "@/shared/lib/format";
+import { hoursOn, isScheduleOpen } from "@/shared/lib/openingHours";
+import type { Restaurant } from "@/shared/types/restaurant";
 import { IconArrowRight, IconClock } from "@/shared/ui/icons";
-import type { Restaurant } from "../types";
-import { cuisineLabel } from "../lib/filters";
 import { sustainabilityBadges } from "./SustainabilityBadges";
 
 export const restaurantCardSurface =
   "flex h-full flex-col overflow-hidden rounded-[18px] border border-line-soft/60 bg-white shadow-[0_6px_20px_rgba(35,58,41,0.06)]";
 
-export function RestaurantCard({
-  id,
-  imageUrl,
-  name,
-  openingTime,
-  closingTime,
-  metadata,
-}: Restaurant) {
-  const hasImage = Boolean(imageUrl) && imageUrl !== "none";
-  const isOpen = isOpenNow(openingTime, closingTime);
-  const hasCo2 =
-    metadata.co2Saved !== "" && Number.isFinite(Number(metadata.co2Saved));
-  const SustainabilityBadge =
-    sustainabilityBadges[metadata.sustainabilityBadge];
+function openingLabel(restaurant: Restaurant, isOpen: boolean) {
+  const hours = hoursOn(restaurant.schedule, new Date());
+  if (!hours) return "Cerrado · sin horario para hoy";
+  return isOpen
+    ? `Abierto · cierra a las ${hours.closingTime}`
+    : `Cerrado · abre a las ${hours.openingTime}`;
+}
+
+export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
+  const { id, imageUrl, name, cuisine, co2SavedKg, sustainabilityBadge } =
+    restaurant;
+  const hasImage = Boolean(imageUrl);
+  const isOpen = isScheduleOpen(restaurant.schedule);
+  const SustainabilityBadge = sustainabilityBadge
+    ? sustainabilityBadges[sustainabilityBadge]
+    : null;
 
   return (
     <article
@@ -56,20 +58,15 @@ export function RestaurantCard({
             </span>
           </Link>
         </h3>
-        <p className="mt-0.5 text-body-small text-ink-3">
-          {cuisineLabel(metadata.cuisine)} ·{" "}
-          {metadata.rating > 0
-            ? `★ ${metadata.rating.toLocaleString("es-AR")}`
-            : "Nuevo"}
-        </p>
+        {cuisine && (
+          <p className="mt-0.5 text-body-small text-ink-3">{cuisine}</p>
+        )}
 
         <p
           className={`mt-3 inline-flex items-center gap-1.5 text-body-small ${isOpen ? "text-ink-2" : "font-semibold text-warn-fg"}`}
         >
           <IconClock size={16} />
-          {isOpen
-            ? `Abierto · cierra a las ${closingTime}`
-            : `Cerrado · abre a las ${openingTime}`}
+          {openingLabel(restaurant, isOpen)}
         </p>
 
         {SustainabilityBadge && (
@@ -80,9 +77,9 @@ export function RestaurantCard({
 
         <div className="mt-auto pt-5">
           <div className="flex items-center justify-between gap-3 border-t border-line-soft/60 pt-4">
-            {hasCo2 ? (
+            {co2SavedKg > 0 ? (
               <span className="rounded-md bg-mint-pale px-2.5 py-1.5 text-footer whitespace-nowrap text-forest-2">
-                −{metadata.co2Saved} g CO₂ / pedido
+                {formatKg(co2SavedKg)} kg de CO₂ ahorrados
               </span>
             ) : (
               <span />

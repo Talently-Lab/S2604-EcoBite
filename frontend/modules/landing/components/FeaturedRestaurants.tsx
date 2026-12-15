@@ -9,13 +9,7 @@ import {
   IconClock,
   IconLeaf,
 } from "@/shared/ui/icons";
-import { USE_MOCKS } from "@/shared/config/env";
-import {
-  landingSections,
-  restaurantDetailRoute,
-  routes,
-} from "@/shared/config/routes";
-import { useCatalogStore } from "@/shared/stores";
+import { landingSections, routes } from "@/shared/config/routes";
 import {
   featuredRestaurants,
   restaurantFilters,
@@ -95,17 +89,9 @@ export function FeaturedRestaurants() {
 }
 
 function RestaurantCard({ restaurant }: { restaurant: FeaturedRestaurant }) {
-  // TODO: with the API, match by id once the landing gets its restaurants from the backend.
-  const catalogId = useCatalogStore(
-    (state) =>
-      state.restaurants.find(
-        (item) =>
-          item.status === "active" &&
-          item.name.toLowerCase() === restaurant.name.toLowerCase(),
-      )?.id,
-  );
-  const menuHref =
-    USE_MOCKS && catalogId ? restaurantDetailRoute(catalogId) : routes.explore;
+  // The landing restaurants are fixed content: their ids don't match the
+  // backend catalog, so the link goes to the full list.
+  const menuHref = routes.explore;
 
   return (
     <article className="group h-full overflow-hidden rounded-[18px] border border-line-soft/60 bg-white shadow-[0_6px_20px_rgba(35,58,41,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(35,58,41,0.11)]">

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { buttonStyles } from "@/shared/ui/buttonStyles";
 import { Pagination, scrollToListTop } from "@/shared/ui/Pagination";
-import type { Restaurant } from "../types";
+import type { Restaurant } from "@/shared/types/restaurant";
 import { RestaurantCard } from "./RestaurantCard";
 import { RestaurantCardSkeleton } from "./RestaurantCardSkeleton";
 
@@ -101,7 +101,7 @@ export function RestaurantList({
       <ul ref={listRef} className={`${grid} scroll-mt-28`}>
         {visibleRestaurants.map((restaurant) => (
           <li key={restaurant.id}>
-            <RestaurantCard {...restaurant} />
+            <RestaurantCard restaurant={restaurant} />
           </li>
         ))}
       </ul>

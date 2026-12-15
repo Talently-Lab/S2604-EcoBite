@@ -5,13 +5,15 @@ export const ORDER_FLOW: OrderStatus[] = [
   "pending",
   "preparing",
   "ready",
+  "onTheWay",
   "delivered",
 ];
 
 export const nextStepLabels: Partial<Record<OrderStatus, string>> = {
   pending: "Aceptar pedido",
   preparing: "Marcar como listo",
-  ready: "Marcar como entregado",
+  ready: "Marcar en camino",
+  onTheWay: "Marcar como entregado",
 };
 
 export function getNextStatus(status: OrderStatus): OrderStatus | null {

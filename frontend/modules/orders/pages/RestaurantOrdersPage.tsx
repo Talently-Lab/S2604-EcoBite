@@ -18,8 +18,12 @@ import {
 } from "@/shared/ui/dashboard";
 import { transportOptions } from "@/shared/lib/delivery";
 import { formatOrderDate, orderStatusLabels } from "@/shared/lib/orders";
-import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
-import { useOrdersStore } from "@/shared/stores";
+import { apiErrorMessage } from "@/shared/lib/api";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
+import {
+  getRestaurantOrders,
+  updateOrderStatus,
+} from "@/shared/services/ordersService";
 import type { Order, OrderStatus } from "@/shared/types/order";
 import { IconCargoBike, IconCheck, IconClock, IconEye, IconReceipt } from "@/shared/ui/icons";
 import { OrderStatusBadge } from "@/shared/ui/OrderStatusBadge";
@@ -34,15 +38,22 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
 ];
 
 export function RestaurantOrdersPage() {
-  const allOrders = useOrdersStore((state) => state.orders);
-  const setOrderStatus = useOrdersStore((state) => state.setStatus);
-  // Only the orders of the logged-in restaurant (simulated), newest first.
+  const { data, loading, error, reload } = useRemoteData(
+    getRestaurantOrders,
+    "restaurant-orders",
+  );
+  // Status changes made here, shown until the list loads again.
+  const [changed, setChanged] = useState<Record<string, OrderStatus>>({});
+  const [saving, setSaving] = useState(false);
+  // Orders of the logged-in restaurant, newest first.
   const orders = useMemo(
     () =>
-      allOrders
-        .filter((order) => order.restaurantId === MOCK_PORTAL_RESTAURANT_ID)
+      (data ?? [])
+        .map((order) =>
+          changed[order.id] ? { ...order, status: changed[order.id] } : order,
+        )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [allOrders],
+    [data, changed],
   );
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -62,21 +73,34 @@ export function RestaurantOrdersPage() {
 
   const countBy = (value: OrderStatus) => orders.filter((order) => order.status === value).length;
 
-  function updateStatus(id: string, newStatus: OrderStatus) {
-    setOrderStatus(id, newStatus);
+  async function updateStatus(id: string, newStatus: OrderStatus) {
+    setSaving(true);
+    try {
+      await updateOrderStatus(id, newStatus);
+      setChanged((current) => ({ ...current, [id]: newStatus }));
+      return true;
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+      // Someone else may have changed it (the customer cancelled it).
+      setChanged({});
+      reload();
+      return false;
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function advance(order: Order) {
+  async function advance(order: Order) {
     const next = getNextStatus(order.status);
-    if (!next) return;
-    updateStatus(order.id, next);
-    toast.success(`Pedido #${order.id}: ${orderStatusLabels[next].toLowerCase()}`);
+    if (!next || saving) return;
+    if (await updateStatus(order.id, next))
+      toast.success(`Pedido #${order.id}: ${orderStatusLabels[next].toLowerCase()}`);
   }
 
-  function confirmCancel() {
-    if (!cancellingId) return;
-    updateStatus(cancellingId, "cancelled");
-    toast.success(`Pedido #${cancellingId} cancelado`);
+  async function confirmCancel() {
+    if (!cancellingId || saving) return;
+    if (await updateStatus(cancellingId, "cancelled"))
+      toast.success(`Pedido #${cancellingId} cancelado`);
     setCancellingId(null);
   }
 
@@ -157,7 +181,14 @@ export function RestaurantOrdersPage() {
         rows={filtered}
         columns={columns}
         getRowId={(order) => order.id}
-        emptyMessage="No encontramos pedidos con esos filtros."
+        emptyMessage={
+          loading
+            ? "Cargando pedidos…"
+            : (error ??
+              (orders.length === 0
+                ? "Todavía no recibiste pedidos."
+                : "No encontramos pedidos con esos filtros."))
+        }
         footer={`${filtered.length} de ${orders.length} pedidos`}
         mobileTitle={(order) => (
           <span>
@@ -174,7 +205,8 @@ export function RestaurantOrdersPage() {
               {stepLabel && (
                 <button
                   type="button"
-                  onClick={() => advance(order)}
+                  onClick={() => void advance(order)}
+                  disabled={saving}
                   className={`${dashboardButton.primary} h-9 px-3 max-lg:hidden`}
                 >
                   {stepLabel}
@@ -194,7 +226,7 @@ export function RestaurantOrdersPage() {
       <OrderDetailDialog
         order={detailOrder}
         onClose={() => setDetailId(null)}
-        onAdvance={advance}
+        onAdvance={(order) => void advance(order)}
         onCancel={(order) => {
           setDetailId(null);
           setCancellingId(order.id);
@@ -206,7 +238,7 @@ export function RestaurantOrdersPage() {
         title={`¿Cancelar el pedido #${cancellingId ?? ""}?`}
         description="Le avisaremos al cliente que el pedido no podrá prepararse. Esta acción no se puede deshacer."
         confirmText="Sí, cancelar pedido"
-        onConfirm={confirmCancel}
+        onConfirm={() => void confirmCancel()}
         onCancel={() => setCancellingId(null)}
       />
     </div>

@@ -1,5 +1,3 @@
-import type { DeliveryZone } from "@/shared/lib/delivery";
-
 export type DeliveryField = "street" | "zone" | "phone";
 export type DeliveryErrors = Partial<Record<DeliveryField, string>>;
 
@@ -7,7 +5,8 @@ export type DeliveryErrors = Partial<Record<DeliveryField, string>>;
 export type DeliveryAddress = {
   street: string;
   apartment: string;
-  zone: DeliveryZone | "";
+  /** Zone name, one of `GET /zones`. */
+  zone: string;
   phone: string;
   notes: string;
 };

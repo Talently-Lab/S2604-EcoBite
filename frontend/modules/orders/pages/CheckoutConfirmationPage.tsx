@@ -3,14 +3,13 @@
 import { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { USE_MOCKS } from "@/shared/config/env";
 import { routes } from "@/shared/config/routes";
 import { RequireSession } from "@/shared/layout/RequireSession";
 import { formatCo2, paymentOptions, transportOptions } from "@/shared/lib/delivery";
 import { formatMoney } from "@/shared/lib/format";
 import { orderPaidTotal } from "@/shared/lib/orders";
-import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
-import { useOrdersStore } from "@/shared/stores";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
+import { getMyOrders } from "@/shared/services/ordersService";
 import type { SessionUser } from "@/shared/types/session";
 import { buttonStyles } from "@/shared/ui/buttonStyles";
 import { IconCargoBike, IconCheck, IconCompostBox } from "@/shared/ui/icons";
@@ -31,23 +30,23 @@ export function CheckoutConfirmationPage() {
 
 function Confirmation({ user }: { user: SessionUser }) {
   const groupId = useSearchParams().get("group");
-  const hydrated = usePersistHydrated(useOrdersStore);
-  const allOrders = useOrdersStore((state) => state.orders);
+  const { data, loading, error } = useRemoteData(
+    () => getMyOrders({ id: user.id, name: user.name }),
+    `orders:${user.id}`,
+  );
   const orders = useMemo(
-    () => allOrders.filter((order) => order.groupId === groupId && order.customerId === user.id),
-    [allOrders, groupId, user.id],
+    () => (data ?? []).filter((order) => order.groupId === groupId),
+    [data, groupId],
   );
 
-  if (!hydrated) return null;
+  if (loading) return null;
 
   if (orders.length === 0) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-120 flex-col items-center justify-center gap-3 px-6 text-center">
         <h1 className="font-display text-title-2 text-forest">No encontramos este pedido</h1>
         <p className="text-body text-ink-2">
-          {USE_MOCKS
-            ? "Puede que el enlace sea incorrecto. Tus pedidos están siempre en tu cuenta."
-            : "La confirmación todavía no está conectada con el servidor. Revisá tus pedidos en tu cuenta."}
+          {error ?? "Puede que el enlace sea incorrecto. Tus pedidos están siempre en tu cuenta."}
         </p>
         <Link href={routes.account} className={`${buttonStyles.primary} mt-3`}>
           Ir a mi cuenta
@@ -75,7 +74,7 @@ function Confirmation({ user }: { user: SessionUser }) {
         <strong className="block font-display text-display text-mint">{formatCo2(co2)}</strong>
         <span className="text-body-small text-mint-pale/80">
           de CO₂ con una entrega de bajas emisiones
-          {packages > 0 && ` y ${packages} ${packages === 1 ? "envase compostable" : "envases compostables"}`}.
+          {packages > 0 && ` y ${packages} ${packages === 1 ? "envase sustentable" : "envases sustentables"}`}.
         </span>
       </div>
 
@@ -83,9 +82,11 @@ function Confirmation({ user }: { user: SessionUser }) {
         <li className="inline-flex items-center gap-1.5 rounded-pill bg-eco-bg px-3 py-1.5 text-eco-fg">
           <IconCargoBike size={16} /> {transportOptions[first.transport].label}
         </li>
-        <li className="inline-flex items-center gap-1.5 rounded-pill bg-teal-bg px-3 py-1.5 text-teal-fg">
-          <IconCompostBox size={16} /> Envases compostables
-        </li>
+        {packages > 0 && (
+          <li className="inline-flex items-center gap-1.5 rounded-pill bg-teal-bg px-3 py-1.5 text-teal-fg">
+            <IconCompostBox size={16} /> Envases sustentables
+          </li>
+        )}
       </ul>
 
       <div className="mt-8 flex w-full flex-col gap-4 text-left">

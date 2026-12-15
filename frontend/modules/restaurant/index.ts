@@ -5,4 +5,3 @@ export { RestaurantDashboardLayout } from "./layouts/RestaurantDashboardLayout";
 export { DishesPage } from "./pages/DishesPage";
 export { MaterialsPage } from "./pages/MaterialsPage";
 export { CustomersPage } from "./pages/CustomersPage";
-export type { Restaurant } from "./types";

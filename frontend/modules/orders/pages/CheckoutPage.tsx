@@ -6,15 +6,15 @@ import { useRouter } from "next/navigation";
 import { checkoutConfirmationRoute, routes } from "@/shared/config/routes";
 import { RequireSession } from "@/shared/layout/RequireSession";
 import { groupCartLines, type CartGroup } from "@/shared/lib/cart";
-import { isDeliveryZone } from "@/shared/lib/delivery";
 import {
-  closedUntil,
+  closedIssue,
   isRemovalIssue,
   useUnavailableLines,
   type LineIssues,
 } from "@/shared/lib/useUnavailableLines";
 import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
 import { saveProfile } from "@/shared/services/sessionService";
+import { useZones } from "@/shared/services/zonesService";
 import { useCartStore } from "@/shared/stores";
 import type { PaymentMethod, TransportType } from "@/shared/types/order";
 import type { SessionUser } from "@/shared/types/session";
@@ -29,7 +29,7 @@ import {
   type DeliveryAddress,
   type DeliveryErrors,
 } from "../lib/checkoutValidation";
-import { placeOrder } from "../services/checkoutService";
+import { placeOrder, useTransportFees } from "../services/checkoutService";
 
 export function CheckoutPage() {
   return <RequireSession roles={["usuario"]}>{(user) => <Checkout user={user} />}</RequireSession>;
@@ -43,11 +43,13 @@ function Checkout({ user }: { user: SessionUser }) {
   const clearCart = useCartStore((state) => state.clear);
   const openCart = useCartStore((state) => state.open);
   const issues = useUnavailableLines(lines);
+  const zones = useZones();
+  const fees = useTransportFees();
 
   const [address, setAddress] = useState<DeliveryAddress>(() => ({
     street: user.address ?? "",
     apartment: "",
-    zone: isDeliveryZone(user.zone) ? user.zone : "",
+    zone: user.zone ?? "",
     phone: user.phone ?? "",
     notes: "",
   }));
@@ -63,6 +65,15 @@ function Checkout({ user }: { user: SessionUser }) {
 
   const groups = useMemo(() => groupCartLines(lines), [lines]);
   const availabilityError = availabilityMessage(groups, issues);
+  // The saved zone may not be a delivery zone anymore.
+  const selectedZone =
+    zones.data?.find((zone) => zone.name === address.zone) ?? null;
+  const setupError =
+    (zones.error &&
+      "No pudimos cargar los barrios de entrega. Probá de nuevo en un rato.") ||
+    (fees.error &&
+      "No pudimos cargar los costos de envío. Probá de nuevo en un rato.") ||
+    "";
 
   function updateAddress<K extends keyof DeliveryAddress>(
     field: K,
@@ -75,11 +86,19 @@ function Checkout({ user }: { user: SessionUser }) {
     event.preventDefault();
     setSubmitError("");
     setTriedSubmit(true);
-    const nextErrors = validateDeliveryAddress(address);
+    const nextErrors = validateDeliveryAddress({
+      ...address,
+      zone: selectedZone ? address.zone : "",
+    });
     setErrors(nextErrors);
 
-    const { street, apartment, zone, phone, notes } = address;
-    if (Object.keys(nextErrors).length > 0 || !zone || availabilityError)
+    const { street, apartment, phone, notes } = address;
+    if (
+      Object.keys(nextErrors).length > 0 ||
+      !selectedZone ||
+      availabilityError ||
+      setupError
+    )
       return;
 
     const fullStreet = apartment.trim()
@@ -87,10 +106,9 @@ function Checkout({ user }: { user: SessionUser }) {
       : street.trim();
     setIsSubmitting(true);
     const result = await placeOrder({
-      customer: user,
       lines,
       street: fullStreet,
-      zone,
+      zone: selectedZone,
       phone: phone.trim() || undefined,
       transport,
       paymentMethod: payment,
@@ -108,7 +126,7 @@ function Checkout({ user }: { user: SessionUser }) {
       email: user.email,
       phone: phone.trim() || user.phone,
       address: user.address || fullStreet,
-      zone: user.address ? user.zone : zone,
+      zone: user.address ? user.zone : selectedZone.name,
     });
     setPlacedGroupId(result.groupId);
     router.replace(checkoutConfirmationRoute(result.groupId));
@@ -163,6 +181,7 @@ function Checkout({ user }: { user: SessionUser }) {
             <DeliveryAddressFields
               idPrefix={formId}
               value={address}
+              zones={zones.data ?? []}
               errors={errors}
               onChange={updateAddress}
             />
@@ -177,7 +196,11 @@ function Checkout({ user }: { user: SessionUser }) {
                 : "Todas las opciones son de bajas emisiones."
             }
           >
-            <TransportOptions value={transport} onChange={setTransport} />
+            <TransportOptions
+              value={transport}
+              fees={fees.data}
+              onChange={setTransport}
+            />
           </CheckoutPanel>
 
           <CheckoutPanel
@@ -196,8 +219,10 @@ function Checkout({ user }: { user: SessionUser }) {
         groups={groups}
         issues={issues}
         transport={transport}
-        zone={address.zone}
-        submitError={(triedSubmit && availabilityError) || submitError}
+        fees={fees.data}
+        submitError={
+          setupError || (triedSubmit && availabilityError) || submitError
+        }
         isSubmitting={isSubmitting}
         onEdit={openCart}
       />
@@ -216,12 +241,14 @@ function availabilityMessage(groups: CartGroup[], issues: LineIssues): string {
     messages.push("Quitá del carrito los productos que ya no están disponibles.");
 
   const closed = groups.flatMap((group) => {
-    const opensAt = closedUntil(group.lines, issues);
-    return opensAt ? [{ name: group.restaurantName, opensAt }] : [];
+    const issue = closedIssue(group.lines, issues);
+    return issue ? [{ name: group.restaurantName, opensAt: issue.opensAt }] : [];
   });
   if (closed.length === 1)
     messages.push(
-      `${closed[0].name} está cerrado ahora. Quitá sus productos o volvé cuando abra, a las ${closed[0].opensAt}.`,
+      closed[0].opensAt
+        ? `${closed[0].name} está cerrado ahora. Quitá sus productos o volvé cuando abra, a las ${closed[0].opensAt}.`
+        : `${closed[0].name} no tiene horario para hoy. Quitá sus productos para seguir.`,
     );
   else if (closed.length > 1)
     messages.push(
