@@ -1,6 +1,7 @@
-import { API_URL, USE_MOCKS } from "@/shared/config/env";
+import { API_URL } from "@/shared/config/env";
+import { apiErrorMessage, apiFetch } from "@/shared/lib/api";
 import { fetchCurrentUser } from "@/shared/services/sessionService";
-import { useOrdersStore, useSessionStore } from "@/shared/stores";
+import { useSessionStore } from "@/shared/stores";
 import type {
   ApiResult,
   AuthResult,
@@ -13,30 +14,14 @@ import type {
 async function postAuth(
   endpoint: string,
   body: Record<string, unknown>,
-  defaultError: string,
+  fallbackError: string,
 ): Promise<ApiResult> {
-  if (!API_URL) {
-    return { success: false, error: "Falta configurar la URL del servidor" };
-  }
-
   try {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      // The backend sets the session in an httpOnly cookie.
-      credentials: "include",
-    });
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return { success: false, error: json?.message ?? defaultError };
-    }
-
+    // The backend answers with the session in an httpOnly cookie.
+    await apiFetch(endpoint, { method: "POST", body, fallbackError });
     return { success: true };
-  } catch {
-    return { success: false, error: "Error de conexión con el servidor" };
+  } catch (error) {
+    return { success: false, error: apiErrorMessage(error) };
   }
 }
 
@@ -45,15 +30,6 @@ async function startSession(loadError: string): Promise<AuthResult> {
   try {
     const user = await fetchCurrentUser();
     useSessionStore.getState().signIn(user);
-
-    // TODO: remove once orders come from the backend. While the orders domain
-    // runs on mocks, a customer starts with example orders (only the first time).
-    if (USE_MOCKS && user.role === "usuario") {
-      useOrdersStore
-        .getState()
-        .seedCustomer({ id: user.id, name: user.name, phone: user.phone });
-    }
-
     return { success: true, user };
   } catch {
     return { success: false, error: loadError };
@@ -109,14 +85,10 @@ export const googleAuthUrl = API_URL ? `${API_URL}/auth/google` : null;
  * new account), or `null` when there is none.
  */
 export async function getGoogleSignup(): Promise<GoogleSignup | null> {
-  if (!API_URL) return null;
-
   try {
-    const response = await fetch(`${API_URL}/auth/registration-data`, {
-      credentials: "include",
-    });
-    if (!response.ok) return null;
-    const data: { email: string; name?: string | null } = await response.json();
+    const data = await apiFetch<{ email: string; name?: string | null }>(
+      "/auth/registration-data",
+    );
     return { email: data.email, name: data.name ?? "" };
   } catch {
     return null;
