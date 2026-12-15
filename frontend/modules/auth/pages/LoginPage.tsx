@@ -12,6 +12,7 @@ import {
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
 import { FormError } from "../components/FormError";
+import { GoogleButton } from "../components/GoogleButton";
 import { SubmitButton } from "../components/SubmitButton";
 import { loginUser } from "../services/authService";
 
@@ -70,6 +71,8 @@ function LoginContent() {
       <p className="mt-2 mb-8 text-stone-600">
         Ingresá para seguir pidiendo comida que cuida el planeta.
       </p>
+
+      <GoogleButton />
 
       <AuthForm onSubmit={handleSubmit}>
         <FormError message={error} />

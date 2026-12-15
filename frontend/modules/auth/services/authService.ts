@@ -4,6 +4,8 @@ import { useOrdersStore, useSessionStore } from "@/shared/stores";
 import type {
   ApiResult,
   AuthResult,
+  CompleteGoogleSignupData,
+  GoogleSignup,
   LoginData,
   RegisterData,
 } from "../types";
@@ -84,6 +86,53 @@ export async function registerUser({
       nombre: name,
       email,
       password,
+      rol: role,
+      ...(role === "restaurante" && address ? { direccion: address } : {}),
+    },
+    "No pudimos crear la cuenta",
+  );
+  if (!result.success) return result;
+  return startSession("La cuenta se creó, pero no pudimos cargar tu sesión");
+}
+
+// ---------- Google ----------
+
+/**
+ * Google sign-in is a full-page redirect to the backend, which comes back to:
+ * - `/` with the session cookie, when the account already exists;
+ * - `/register` with a temporary `registration_token` cookie, when it's new.
+ */
+export const googleAuthUrl = API_URL ? `${API_URL}/auth/google` : null;
+
+/**
+ * Data of a Google sign-up in progress (the user came back from Google with a
+ * new account), or `null` when there is none.
+ */
+export async function getGoogleSignup(): Promise<GoogleSignup | null> {
+  if (!API_URL) return null;
+
+  try {
+    const response = await fetch(`${API_URL}/auth/registration-data`, {
+      credentials: "include",
+    });
+    if (!response.ok) return null;
+    const data: { email: string; name?: string | null } = await response.json();
+    return { email: data.email, name: data.name ?? "" };
+  } catch {
+    return null;
+  }
+}
+
+/** Finishes a Google sign-up: creates the account and starts the session. */
+export async function completeGoogleSignup({
+  name,
+  role,
+  address,
+}: CompleteGoogleSignupData): Promise<AuthResult> {
+  const result = await postAuth(
+    "/auth/complete-registration",
+    {
+      nombre: name,
       rol: role,
       ...(role === "restaurante" && address ? { direccion: address } : {}),
     },

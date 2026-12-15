@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -11,7 +11,9 @@ import {
 } from "@/shared/config/routes";
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
+import { CompleteGoogleSignupForm } from "../components/CompleteGoogleSignupForm";
 import { FormError } from "../components/FormError";
+import { GoogleButton } from "../components/GoogleButton";
 import { PasswordChecklist } from "../components/PasswordChecklist";
 import { RoleSelector } from "../components/RoleSelector";
 import { SubmitButton } from "../components/SubmitButton";
@@ -20,8 +22,8 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "../lib/passwordPolicy";
-import { registerUser } from "../services/authService";
-import type { SignupRole } from "../types";
+import { getGoogleSignup, registerUser } from "../services/authService";
+import type { GoogleSignup, SignupRole } from "../types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +37,25 @@ export function RegisterPage() {
 
 function RegisterContent() {
   const next = safeNextPath(useSearchParams().get("next"));
+  // `undefined` while checking whether the user is back from a Google sign-up.
+  const [googleSignup, setGoogleSignup] = useState<
+    GoogleSignup | null | undefined
+  >(undefined);
+
+  useEffect(() => {
+    let active = true;
+    void getGoogleSignup().then((signup) => {
+      if (active) setGoogleSignup(signup);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (googleSignup === undefined) return null;
+  if (googleSignup) {
+    return <CompleteGoogleSignupForm signup={googleSignup} next={next} />;
+  }
   return <RegisterForm next={next} />;
 }
 
@@ -129,6 +150,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
       <p className="mt-2 mb-8 text-stone-600">
         Creá tu cuenta en un minuto y empezá a medir tu impacto.
       </p>
+      <GoogleButton />
       <AuthForm onSubmit={handleSubmit}>
         <RoleSelector
           value={role}
