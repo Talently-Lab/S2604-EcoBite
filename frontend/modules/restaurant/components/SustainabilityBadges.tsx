@@ -1,4 +1,6 @@
 import type { ComponentType } from "react";
+import { formatKg } from "@/shared/lib/format";
+import type { SustainabilityBadge } from "@/shared/types/restaurant";
 
 const badge =
   "inline-flex items-center gap-1.5 rounded-pill py-1 pr-2.5 pl-2 font-sans text-footer whitespace-nowrap";
@@ -54,8 +56,8 @@ export function EcoFriendlyBadge() {
   );
 }
 
-// TODO: the value will come from the order/restaurant data.
-export function Co2SavedBadge({ grams }: { grams: string }) {
+/** CO₂ avoided by all the delivered orders of a restaurant. */
+export function Co2SavedBadge({ kg }: { kg: number }) {
   return (
     <span className={`${badge} text-teal-fg bg-teal-bg`}>
       <svg
@@ -71,13 +73,13 @@ export function Co2SavedBadge({ grams }: { grams: string }) {
         <path d="M3 13c0-6 3-9 10-9 0 7-3 10-9 10" />
         <path d="M3 13l6-6" />
       </svg>
-      CO₂ ahorrado: {grams}g
+      {formatKg(kg)} kg de CO₂ ahorrados
     </span>
   );
 }
 
-/** Badge per `sustainabilityBadge` value sent by the backend. */
-export const sustainabilityBadges: Record<string, ComponentType> = {
+/** Badge per `sustainabilityBadge` of a restaurant. */
+export const sustainabilityBadges: Record<SustainabilityBadge, ComponentType> = {
   biodegradable: BiodegradablePackagingBadge,
   sinEmisiones: ZeroEmissionDeliveryBadge,
   ecoFriendly: EcoFriendlyBadge,

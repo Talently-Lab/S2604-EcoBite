@@ -5,9 +5,11 @@ import type {
 
 /** Why a purchase can't be ordered again now: all its restaurants are closed. */
 export function closedReorderMessage(closed: ClosedRestaurant[]): string {
-  return closed.length === 1
+  if (closed.length > 1)
+    return "Estos locales están cerrados ahora. Podés pedir de nuevo cuando abran.";
+  return closed[0].opensAt
     ? `Este local está cerrado ahora. Podés pedir de nuevo desde las ${closed[0].opensAt}.`
-    : "Estos locales están cerrados ahora. Podés pedir de nuevo cuando abran.";
+    : "Este local no tiene horario para hoy. Podés pedir de nuevo cuando abra.";
 }
 
 /** Toast shown after "Pedir de nuevo" filled the cart, saying what was left out. */
@@ -21,7 +23,9 @@ export function reorderFilledMessage({ closed, unavailable }: ReorderPlan): {
   const parts: string[] = [];
   if (closed.length === 1)
     parts.push(
-      `Armamos tu carrito sin los productos de ${closed[0].restaurantName}: está cerrado ahora y abre a las ${closed[0].opensAt}.`,
+      closed[0].opensAt
+        ? `Armamos tu carrito sin los productos de ${closed[0].restaurantName}: está cerrado ahora y abre a las ${closed[0].opensAt}.`
+        : `Armamos tu carrito sin los productos de ${closed[0].restaurantName}: no tiene horario para hoy.`,
     );
   else if (closed.length > 1)
     parts.push(

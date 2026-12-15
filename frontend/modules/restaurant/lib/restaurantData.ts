@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { USE_MOCKS } from "@/shared/config/env";
-import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
-import { useCatalogStore, useDishesStore } from "@/shared/stores";
-import type { Dish } from "@/shared/types/dish";
-import type { CatalogRestaurant } from "@/shared/types/restaurant";
-import { getRestaurants } from "../services/restaurantService";
-import type { Restaurant } from "../types";
+import { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/shared/lib/api";
+import {
+  getMenu,
+  getRestaurant,
+  getRestaurants,
+} from "@/shared/services/catalogService";
+import type { MenuDish } from "@/shared/types/dish";
+import type { Restaurant } from "@/shared/types/restaurant";
 
 export type ExploreData = {
   restaurants: Restaurant[];
@@ -13,39 +14,8 @@ export type ExploreData = {
   error: string | null;
 };
 
-function toExploreRestaurant(restaurant: CatalogRestaurant): Restaurant {
-  return {
-    id: String(restaurant.id),
-    name: restaurant.name,
-    imageUrl: restaurant.imageUrl,
-    day: "Todos los días",
-    openingTime: restaurant.openingTime,
-    closingTime: restaurant.closingTime,
-    metadata: {
-      cuisine: restaurant.cuisine,
-      sustainabilityBadge: restaurant.sustainabilityBadge,
-      co2Saved: String(restaurant.co2PerOrderGrams),
-      rating: restaurant.rating,
-      packagingType: restaurant.packagingType,
-    },
-  };
-}
-
-function useMockExploreRestaurants(): ExploreData {
-  const catalog = useCatalogStore((state) => state.restaurants);
-  const hydrated = usePersistHydrated(useCatalogStore);
-  const restaurants = useMemo(
-    () =>
-      catalog
-        .filter((restaurant) => restaurant.status === "active")
-        .map(toExploreRestaurant),
-    [catalog],
-  );
-
-  return { restaurants, loading: !hydrated, error: null };
-}
-
-function useApiExploreRestaurants(): ExploreData {
+/** Active restaurants of the catalog, for `/explore`. */
+export function useExploreRestaurants(): ExploreData {
   const [data, setData] = useState<ExploreData>({
     restaurants: [],
     loading: true,
@@ -74,46 +44,39 @@ function useApiExploreRestaurants(): ExploreData {
   return data;
 }
 
-export const useExploreRestaurants = USE_MOCKS
-  ? useMockExploreRestaurants
-  : useApiExploreRestaurants;
-
 export type RestaurantDetailData =
   | { status: "loading" }
   | { status: "notFound" }
   | { status: "error"; message: string }
-  | { status: "ready"; restaurant: CatalogRestaurant; dishes: Dish[] };
+  | { status: "ready"; restaurant: Restaurant; dishes: MenuDish[] };
 
-function useMockRestaurantDetail(id: string): RestaurantDetailData {
-  const catalog = useCatalogStore((state) => state.restaurants);
-  const allDishes = useDishesStore((state) => state.dishes);
-  const catalogHydrated = usePersistHydrated(useCatalogStore);
-  const dishesHydrated = usePersistHydrated(useDishesStore);
+type LoadedDetail = { id: string; data: RestaurantDetailData };
 
-  return useMemo(() => {
-    if (!catalogHydrated || !dishesHydrated) return { status: "loading" };
-    // Unknown and non-active restaurants (pending, suspended) look the same to customers.
-    const restaurant = catalog.find(
-      (item) => String(item.id) === id && item.status === "active",
-    );
-    if (!restaurant) return { status: "notFound" };
-    const dishes = allDishes.filter(
-      (dish) => dish.restaurantId === restaurant.id && dish.available,
-    );
-    return { status: "ready", restaurant, dishes };
-  }, [catalog, allDishes, catalogHydrated, dishesHydrated, id]);
+/** A restaurant and its menu. Unknown and inactive restaurants are `notFound`. */
+export function useRestaurantDetail(id: string): RestaurantDetailData {
+  const [loaded, setLoaded] = useState<LoadedDetail | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    const finish = (data: RestaurantDetailData) => {
+      if (!ignore) setLoaded({ id, data });
+    };
+
+    getRestaurant(id)
+      .then(async (restaurant) => {
+        if (!restaurant) return finish({ status: "notFound" });
+        const dishes = await getMenu(restaurant.id);
+        finish({ status: "ready", restaurant, dishes });
+      })
+      .catch((error) =>
+        finish({ status: "error", message: apiErrorMessage(error) }),
+      );
+
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  // While another id loads, the previous restaurant isn't shown.
+  return loaded?.id === id ? loaded.data : { status: "loading" };
 }
-
-function useApiRestaurantDetail(id: string): RestaurantDetailData {
-  // TODO: integrate GET /restaurants/:id and GET /restaurants/:id/menu
-  void id;
-  return {
-    status: "error",
-    message:
-      "El detalle del restaurante todavía no está conectado con el servidor.",
-  };
-}
-
-export const useRestaurantDetail = USE_MOCKS
-  ? useMockRestaurantDetail
-  : useApiRestaurantDetail;

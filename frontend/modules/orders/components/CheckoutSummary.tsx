@@ -1,18 +1,12 @@
 import type { CartGroup } from "@/shared/lib/cart";
-import {
-  countPackages,
-  estimateCo2SavedKg,
-  formatCo2,
-  linesSubtotal,
-  transportOptions,
-  type DeliveryZone,
-} from "@/shared/lib/delivery";
+import { countPackages, linesSubtotal } from "@/shared/lib/delivery";
 import { formatMoney } from "@/shared/lib/format";
 import type { LineIssues } from "@/shared/lib/useUnavailableLines";
 import type { CartLine } from "@/shared/types/cart";
 import type { TransportType } from "@/shared/types/order";
 import { buttonStyles } from "@/shared/ui/buttonStyles";
 import { IconCo2Down, IconLeaf } from "@/shared/ui/icons";
+import type { TransportFees } from "../services/checkoutService";
 import { RestaurantSummaryGroup } from "./RestaurantSummaryGroup";
 
 type CheckoutSummaryProps = {
@@ -21,7 +15,8 @@ type CheckoutSummaryProps = {
   groups: CartGroup[];
   issues: LineIssues;
   transport: TransportType;
-  zone: DeliveryZone | "";
+  /** `null` while the fees load. */
+  fees: TransportFees | null;
   submitError: string;
   isSubmitting: boolean;
   onEdit: () => void;
@@ -33,16 +28,15 @@ export function CheckoutSummary({
   groups,
   issues,
   transport,
-  zone,
+  fees,
   submitError,
   isSubmitting,
   onEdit,
 }: CheckoutSummaryProps) {
-  const fee = transportOptions[transport].fee;
+  const fee = fees?.[transport] ?? null;
   const subtotal = linesSubtotal(lines);
-  const deliveryTotal = fee * groups.length;
-  const total = subtotal + deliveryTotal;
-  const co2PerDelivery = zone ? estimateCo2SavedKg(zone, transport) : null;
+  const deliveryTotal = fee === null ? null : fee * groups.length;
+  const total = subtotal + (deliveryTotal ?? 0);
   const packages = countPackages(lines);
 
   return (
@@ -70,6 +64,7 @@ export function CheckoutSummary({
               key={group.restaurantId}
               group={group}
               transport={transport}
+              fee={fee}
               issues={issues}
             />
           ))}
@@ -85,7 +80,9 @@ export function CheckoutSummary({
               Envíos sustentables
               {groups.length > 1 ? ` (${groups.length})` : ""}
             </dt>
-            <dd>{formatMoney(deliveryTotal)}</dd>
+            <dd>
+              {deliveryTotal === null ? "—" : formatMoney(deliveryTotal)}
+            </dd>
           </div>
           <div className="mt-1 flex justify-between border-t border-line-soft pt-2 text-ink">
             <dt className="font-semibold">Total</dt>
@@ -96,29 +93,18 @@ export function CheckoutSummary({
         <div className="mt-4 flex gap-3 rounded-md bg-mint-pale px-4 py-3 text-body-small text-forest">
           <IconCo2Down size={22} className="shrink-0 text-eco-700" />
           <p>
-            {co2PerDelivery === null ? (
-              "Elegí tu barrio para estimar el CO₂ que evitás con este pedido."
-            ) : (
+            Al confirmar calculamos el CO₂ que evitás según la distancia de la
+            entrega
+            {packages > 0 && (
               <>
-                Este pedido evita aproximadamente{" "}
+                . Este pedido suma{" "}
                 <strong>
-                  {formatCo2(co2PerDelivery * groups.length)} de CO₂
+                  {packages}{" "}
+                  {packages === 1 ? "envase sustentable" : "envases sustentables"}
                 </strong>
-                {packages > 0 && (
-                  <>
-                    {" "}
-                    y suma{" "}
-                    <strong>
-                      {packages}{" "}
-                      {packages === 1
-                        ? "envase compostable"
-                        : "envases compostables"}
-                    </strong>
-                  </>
-                )}
-                .
               </>
             )}
+            .
           </p>
         </div>
 
@@ -134,7 +120,7 @@ export function CheckoutSummary({
         <button
           type="submit"
           form={formId}
-          disabled={isSubmitting}
+          disabled={isSubmitting || fee === null}
           className={`${buttonStyles.primary} mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60`}
         >
           <IconLeaf size={18} />

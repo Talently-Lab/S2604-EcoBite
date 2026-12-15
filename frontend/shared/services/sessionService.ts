@@ -1,4 +1,5 @@
-import { API_URL } from "@/shared/config/env";
+import { ApiError, apiErrorMessage, apiFetch } from "@/shared/lib/api";
+import { getZones } from "@/shared/services/zonesService";
 import { useCartStore, useSessionStore } from "@/shared/stores";
 import type {
   ProfileValues,
@@ -26,19 +27,10 @@ export class NoSessionError extends Error {
   }
 }
 
-function apiUrl(path: string) {
-  if (!API_URL) throw new Error("Missing API URL (NEXT_PUBLIC_API_URL)");
-  return `${API_URL}${path}`;
-}
-
 /** Saved delivery address of a customer, from the database. */
 async function fetchCustomerAddress(): Promise<string | undefined> {
   try {
-    const response = await fetch(apiUrl("/users/me/address"), {
-      credentials: "include",
-    });
-    if (!response.ok) return undefined;
-    const data: AddressApiResponse = await response.json();
+    const data = await apiFetch<AddressApiResponse>("/users/me/address");
     return data.direccion ?? undefined;
   } catch {
     return undefined;
@@ -52,17 +44,18 @@ async function fetchCustomerAddress(): Promise<string | undefined> {
  * invalid. Any other failure (network, missing URL) throws a plain `Error`.
  */
 export async function fetchCurrentUser(): Promise<SessionUser> {
-  const response = await fetch(apiUrl("/auth/me"), {
-    credentials: "include",
-  });
-
-  // TODO(back): an expired or invalid token answers 500 instead of 401, so
-  // any error status means "no session" for now.
-  if (!response.ok) throw new NoSessionError();
+  let data: MeApiResponse;
+  try {
+    data = await apiFetch<MeApiResponse>("/auth/me");
+  } catch (error) {
+    // TODO(back): an expired or invalid token answers 500 instead of 401, so
+    // any error status means "no session" for now.
+    if (error instanceof ApiError) throw new NoSessionError();
+    throw error;
+  }
 
   // TODO(back): /auth/me reads the JWT, not the database: an edited name only
   // shows up after logging in again (pending 1.3).
-  const data: MeApiResponse = await response.json();
   const id = String(data.id);
 
   // TODO(back): there is no endpoint to read the phone or the zone. They stay
@@ -112,10 +105,7 @@ export function syncSession(): Promise<void> {
  */
 export async function logout() {
   try {
-    await fetch(apiUrl("/auth/logout"), {
-      method: "POST",
-      credentials: "include",
-    });
+    await apiFetch("/auth/logout", { method: "POST" });
   } catch {
     // The local session is cleared anyway.
   }
@@ -127,10 +117,10 @@ export async function logout() {
 
 /**
  * Saves the customer's profile with `PATCH /users/me` (name, phone and
- * address; only the fields that changed).
+ * address) and `PATCH /users/me/zone` (zone); only the fields that changed.
  *
- * The email can't be edited and the zone is only kept in memory: the backend
- * has no endpoint for them yet.
+ * The email can't be edited. The phone and the zone can't be read back yet
+ * (pending-back 1.3): they stay in memory until the page reloads.
  */
 export async function saveProfile(
   values: ProfileValues,
@@ -148,21 +138,27 @@ export async function saveProfile(
 
   if (Object.keys(body).length > 0) {
     try {
-      const response = await fetch(apiUrl("/users/me"), {
+      await apiFetch("/users/me", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        credentials: "include",
+        body,
+        fallbackError: "No pudimos guardar tus datos",
       });
-      if (!response.ok) {
-        const json = await response.json().catch(() => null);
-        return {
-          success: false,
-          error: json?.message ?? "No pudimos guardar tus datos",
-        };
-      }
-    } catch {
-      return { success: false, error: "Error de conexión con el servidor" };
+    } catch (error) {
+      return { success: false, error: apiErrorMessage(error) };
+    }
+  }
+
+  if (values.zone && values.zone !== user.zone) {
+    try {
+      const zone = (await getZones()).find((item) => item.name === values.zone);
+      if (!zone) return { success: false, error: "Elegí un barrio de la lista" };
+      await apiFetch("/users/me/zone", {
+        method: "PATCH",
+        body: { zona_id: zone.id },
+        fallbackError: "No pudimos guardar tu barrio",
+      });
+    } catch (error) {
+      return { success: false, error: apiErrorMessage(error) };
     }
   }
 

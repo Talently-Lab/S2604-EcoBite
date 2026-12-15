@@ -1,4 +1,4 @@
-import { DELIVERY_ZONES, type DeliveryZone } from "@/shared/lib/delivery";
+import type { Zone } from "@/shared/types/zone";
 import { FormField, fieldControlClasses } from "@/shared/ui/dashboard";
 import type {
   DeliveryAddress,
@@ -9,6 +9,8 @@ import type {
 type DeliveryAddressFieldsProps = {
   idPrefix: string;
   value: DeliveryAddress;
+  /** Zones of the backend; empty while they load or if they failed. */
+  zones: Zone[];
   errors: DeliveryErrors;
   onChange: <K extends keyof DeliveryAddress>(
     field: K,
@@ -19,6 +21,7 @@ type DeliveryAddressFieldsProps = {
 export function DeliveryAddressFields({
   idPrefix,
   value,
+  zones,
   errors,
   onChange,
 }: DeliveryAddressFieldsProps) {
@@ -51,15 +54,14 @@ export function DeliveryAddressFields({
         <select
           id={id("zone")}
           value={value.zone}
-          onChange={(event) =>
-            onChange("zone", event.target.value as DeliveryZone | "")
-          }
+          onChange={(event) => onChange("zone", event.target.value)}
+          disabled={zones.length === 0}
           className={fieldControlClasses}
           {...errorProps("zone")}
         >
           <option value="">Elegí tu barrio</option>
-          {DELIVERY_ZONES.map((option) => (
-            <option key={option}>{option}</option>
+          {zones.map((zone) => (
+            <option key={zone.id}>{zone.name}</option>
           ))}
         </select>
       </FormField>

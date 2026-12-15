@@ -7,8 +7,8 @@ import { groupCartLines } from "@/shared/lib/cart";
 import { linesSubtotal } from "@/shared/lib/delivery";
 import { formatMoney } from "@/shared/lib/format";
 import {
+  closedIssue,
   closedLabel,
-  closedUntil,
   isRemovalIssue,
   UNAVAILABLE_LINE_LABEL,
   useUnavailableLines,
@@ -146,17 +146,17 @@ export function CartDrawer() {
           ) : (
             <div className="flex flex-col gap-5">
               {groups.map((group) => {
-                const opensAt = closedUntil(group.lines, issues);
+                const closed = closedIssue(group.lines, issues);
                 return (
                   <section key={group.restaurantId} aria-label={group.restaurantName}>
                     <h3 className="text-label text-forest">{group.restaurantName}</h3>
-                    {opensAt && (
+                    {closed && (
                       <p className="mt-1 flex items-center gap-1.5 text-footer text-warn-fg">
                         <IconClock size={14} className="shrink-0" />
-                        {closedLabel(opensAt)}
+                        {closedLabel(closed.opensAt)}
                       </p>
                     )}
-                    <ul className={`mt-2 divide-y divide-line-soft rounded-md border ${opensAt ? "border-amber/40" : "border-line-soft"}`}>
+                    <ul className={`mt-2 divide-y divide-line-soft rounded-md border ${closed ? "border-amber/40" : "border-line-soft"}`}>
                       {group.lines.map((line) => {
                         const isUnavailable = isRemovalIssue(issues.get(line.productId));
                         return (

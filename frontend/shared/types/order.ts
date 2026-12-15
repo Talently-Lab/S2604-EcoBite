@@ -1,5 +1,14 @@
-/** Front ↔ backend: pending/pendiente, preparing/en preparacion, ready/listo, delivered/entregado, cancelled/cancelado. */
-export type OrderStatus = "pending" | "preparing" | "ready" | "delivered" | "cancelled";
+/**
+ * Front ↔ backend (`estado_pedido`): pending/pendiente, preparing/en preparacion,
+ * ready/listo, onTheWay/en camino, delivered/entregado, cancelled/cancelado.
+ */
+export type OrderStatus =
+  | "pending"
+  | "preparing"
+  | "ready"
+  | "onTheWay"
+  | "delivered"
+  | "cancelled";
 
 /** Values of `factores_co2.tipo_transporte_ecobite`. */
 export type TransportType = "bicicleta" | "moto_electrica" | "auto_electrico";
@@ -27,27 +36,29 @@ export interface Order {
   restaurantName: string;
   customerId: string;
   customerName: string;
-  /** Front only. */
+  /** telefono_contacto */
   customerPhone?: string;
   /** direccion_entrega (street, apartment and zone). */
   address: string;
+  /** zona_id (`null` in orders created before zones existed). */
+  zoneId: number | null;
   /** fecha_pedido (ISO). */
   createdAt: string;
   /** estado_pedido */
   status: OrderStatus;
   /** productos */
   items: OrderItem[];
-  /** total_pedido: products only, without the delivery fee (like the backend). */
+  /** subtotal_productos: products only, without the delivery fee. */
   total: number;
+  /** costo_envio: one fee per restaurant, by transport. */
+  deliveryFee: number;
   transport: TransportType;
-  /** entrega.co2_ahorrado_kg (0 when cancelled). */
+  /** entrega.co2_ahorrado_kg */
   co2SavedKg: number;
-  /** cantidad_total_envases */
+  /** cantidad_total_envases (0 when the backend doesn't send it). */
   packagesCount: number;
-  /** Front only: one fee per restaurant, by transport. */
-  deliveryFee?: number;
-  /** Front only. */
-  paymentMethod?: PaymentMethod;
-  /** Front only. */
+  /** medio_pago */
+  paymentMethod: PaymentMethod;
+  /** notas_entrega */
   notes?: string;
 }

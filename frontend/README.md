@@ -30,9 +30,9 @@ modules/        Un módulo por dominio de negocio.
 shared/         Código reutilizable entre módulos.
   config/       Rutas de la app (routes.ts) y variables de entorno (env.ts).
   layout/       Header, carrito, footer, layout del sitio, protección de rutas y shell de los dashboards.
-  lib/          Helpers (formato, envío y CO₂, pedidos, hidratación de stores, store mock temporal).
-  stores/       Stores de Zustand compartidos (sesión, catálogo, platos, carrito, pedidos).
-  services/     Servicios compartidos (cierre de sesión, datos del perfil).
+  lib/          Helpers (llamadas al backend, formato, envío, pedidos, horarios, hidratación de stores, store mock temporal).
+  stores/       Stores de Zustand compartidos (sesión, catálogo y platos mock, carrito).
+  services/     Servicios compartidos con el backend (sesión y perfil, catálogo, pedidos, zonas).
   types/        Tipos de dominio compartidos.
   mocks/        Datos mock de los stores compartidos.
   ui/           Componentes de UI genéricos (botones, inputs, logo, íconos, piezas de dashboard).
@@ -60,7 +60,7 @@ El proyecto usa **[pnpm](https://pnpm.io)**. Si no lo tienes, sigue las instrucc
 
 ```bash
 pnpm install              # instalar dependencias
-cp .env.example .env      # NEXT_PUBLIC_API_URL (backend) y NEXT_PUBLIC_USE_MOCKS (true = datos mock)
+cp .env.example .env      # NEXT_PUBLIC_API_URL (backend)
 pnpm dev                  # servidor de desarrollo en http://localhost:3000
 pnpm build                # build de producción
 pnpm start                # servir el build de producción

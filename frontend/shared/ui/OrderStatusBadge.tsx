@@ -7,6 +7,7 @@ const statusClasses: Record<OrderStatus, string> = {
   pending: "bg-warn-bg text-warn-fg",
   preparing: "bg-co2-bg text-co2-fg",
   ready: "bg-teal-bg text-teal-fg",
+  onTheWay: "bg-mint-pale text-forest",
   delivered: "bg-eco-700 text-white",
   cancelled: "bg-danger-bg text-danger",
 };

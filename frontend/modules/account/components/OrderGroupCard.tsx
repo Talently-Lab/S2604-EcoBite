@@ -17,7 +17,10 @@ type OrderGroupCardProps = {
 /** One purchase: its orders (one per restaurant) with their status. */
 export function OrderGroupCard({ group, onDetail, onReorder }: OrderGroupCardProps) {
   const total = group.orders.reduce((sum, order) => sum + orderPaidTotal(order), 0);
-  const co2 = group.orders.reduce((sum, order) => sum + order.co2SavedKg, 0);
+  // Cancelled orders don't add impact.
+  const co2 = group.orders
+    .filter((order) => order.status !== "cancelled")
+    .reduce((sum, order) => sum + order.co2SavedKg, 0);
   const [first] = group.orders;
   // Disabled (with the reason) when all its restaurants are closed right now.
   const blockedBy = useReorderBlockedBy(group.orders);

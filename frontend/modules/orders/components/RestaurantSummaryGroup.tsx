@@ -2,8 +2,8 @@ import type { CartGroup } from "@/shared/lib/cart";
 import { linesSubtotal, transportOptions } from "@/shared/lib/delivery";
 import { formatMoney } from "@/shared/lib/format";
 import {
+  closedIssue,
   closedLabel,
-  closedUntil,
   isRemovalIssue,
   UNAVAILABLE_LINE_LABEL,
   type LineIssues,
@@ -14,29 +14,32 @@ import { IconClock } from "@/shared/ui/icons";
 type RestaurantSummaryGroupProps = {
   group: CartGroup;
   transport: TransportType;
+  /** Delivery fee of the transport, `null` while it loads. */
+  fee: number | null;
   issues: LineIssues;
 };
 
 export function RestaurantSummaryGroup({
   group,
   transport,
+  fee,
   issues,
 }: RestaurantSummaryGroupProps) {
   const option = transportOptions[transport];
-  const opensAt = closedUntil(group.lines, issues);
+  const closed = closedIssue(group.lines, issues);
 
   return (
     <section
       aria-label={group.restaurantName}
-      className={`rounded-md border ${opensAt ? "border-amber/40" : "border-line-soft"}`}
+      className={`rounded-md border ${closed ? "border-amber/40" : "border-line-soft"}`}
     >
       <h3 className="border-b border-line-soft bg-sage px-3 py-2 text-label text-forest">
         {group.restaurantName}
       </h3>
-      {opensAt && (
+      {closed && (
         <p className="flex items-center gap-1.5 border-b border-amber/40 bg-amber-soft px-3 py-1.5 text-footer text-warn-fg">
           <IconClock size={14} className="shrink-0" />
-          {closedLabel(opensAt)}
+          {closedLabel(closed.opensAt)}
         </p>
       )}
       <ul className="divide-y divide-line-soft text-body-small">
@@ -69,7 +72,7 @@ export function RestaurantSummaryGroup({
         </div>
         <div className="flex justify-between">
           <dt>Envío ({option.label.toLowerCase()})</dt>
-          <dd>{formatMoney(option.fee)}</dd>
+          <dd>{fee === null ? "—" : formatMoney(fee)}</dd>
         </div>
       </dl>
     </section>

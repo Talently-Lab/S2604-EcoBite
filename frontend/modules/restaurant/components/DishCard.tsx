@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { formatMoney } from "@/shared/lib/format";
 import { packagingLabels } from "@/shared/lib/packaging";
-import type { Dish } from "@/shared/types/dish";
+import type { MenuDish } from "@/shared/types/dish";
 import { IconCompostBox, IconPlus } from "@/shared/ui/icons";
 
 type DishCardProps = {
-  dish: Dish;
+  dish: MenuDish;
   /** False while the restaurant is closed. */
   canOrder: boolean;
   disabledReasonId?: string;
-  onAdd: (dish: Dish) => void;
+  onAdd: (dish: MenuDish) => void;
 };
 
 export function DishCard({
@@ -24,9 +24,11 @@ export function DishCard({
       <DishPhoto key={dish.imageUrl} name={dish.name} imageUrl={dish.imageUrl} />
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <span className="w-fit rounded-pill bg-sage px-2.5 py-1 text-footer text-forest-2">
-          {dish.category}
-        </span>
+        {dish.category && (
+          <span className="w-fit rounded-pill bg-sage px-2.5 py-1 text-footer text-forest-2">
+            {dish.category}
+          </span>
+        )}
         <h3 className="text-title-3 text-forest">{dish.name}</h3>
         {dish.description && (
           <p className="text-body-small text-ink-2">{dish.description}</p>
