@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { routes } from "@/shared/config/routes";
 import { getInitials } from "@/shared/lib/format";
-import { IconClose, IconLogout, IconMenu } from "@/shared/ui/icons";
+import { logout } from "@/shared/services/sessionService";
+import { IconClose, IconLeaf, IconLogout, IconMenu } from "@/shared/ui/icons";
 import { Logo } from "@/shared/ui/Logo";
 
 export type DashboardNavItem = {
@@ -38,6 +40,7 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const allItems = navGroups.flatMap((group) => group.items);
@@ -57,6 +60,13 @@ export function DashboardShell({
   }, [isMenuOpen]);
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  async function handleLogout() {
+    closeMenu();
+    await logout();
+    router.replace(routes.home);
+    toast("Cerraste sesión. ¡Hasta pronto!");
+  }
 
   return (
     <>
@@ -168,9 +178,17 @@ export function DashboardShell({
               onClick={closeMenu}
               className="mt-3 flex items-center gap-2 rounded-md px-2 py-2 text-body-small text-white/70 hover:bg-white/10 hover:text-white"
             >
-              <IconLogout size={18} />
+              <IconLeaf size={18} />
               Volver a EcoBite
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-body-small text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <IconLogout size={18} />
+              Cerrar sesión
+            </button>
           </div>
         </aside>
 

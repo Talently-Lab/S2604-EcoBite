@@ -43,3 +43,18 @@ function toRestaurant(apiData: RestaurantApiResponse): Restaurant {
     },
   };
 }
+
+/** Raw response of `GET /restaurants/me` (only the fields the portal uses). */
+interface MyRestaurantApiResponse {
+  restaurante: { id: number; nombre: string };
+}
+
+/** Name of the logged-in restaurant, from the database. */
+export async function getMyRestaurantName(): Promise<string> {
+  const response = await fetch(`${API_URL}/restaurants/me`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Failed to fetch the restaurant");
+  const data: MyRestaurantApiResponse = await response.json();
+  return data.restaurante.nombre;
+}

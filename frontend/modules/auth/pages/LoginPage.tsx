@@ -1,10 +1,10 @@
-
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  homeForRole,
   routes,
   safeNextPath,
   withNextParam,
@@ -12,6 +12,7 @@ import {
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
 import { FormError } from "../components/FormError";
+import { GoogleButton } from "../components/GoogleButton";
 import { SubmitButton } from "../components/SubmitButton";
 import { loginUser } from "../services/authService";
 
@@ -54,7 +55,7 @@ function LoginContent() {
         return;
       }
 
-      router.replace(next ?? routes.account);
+      router.replace(homeForRole(result.user.role, next));
     } catch (error) {
       console.error("Error al iniciar sesión:", error);
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
@@ -70,6 +71,8 @@ function LoginContent() {
       <p className="mt-2 mb-8 text-stone-600">
         Ingresá para seguir pidiendo comida que cuida el planeta.
       </p>
+
+      <GoogleButton />
 
       <AuthForm onSubmit={handleSubmit}>
         <FormError message={error} />

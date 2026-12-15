@@ -1,18 +1,19 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { USE_MOCKS } from "@/shared/config/env";
 import {
-  restaurantDashboardRoutes,
+  homeForRole,
   routes,
   safeNextPath,
   withNextParam,
 } from "@/shared/config/routes";
 import { AuthField } from "../components/AuthField";
 import { AuthForm } from "../components/AuthForm";
+import { CompleteGoogleSignupForm } from "../components/CompleteGoogleSignupForm";
 import { FormError } from "../components/FormError";
+import { GoogleButton } from "../components/GoogleButton";
 import { PasswordChecklist } from "../components/PasswordChecklist";
 import { RoleSelector } from "../components/RoleSelector";
 import { SubmitButton } from "../components/SubmitButton";
@@ -21,8 +22,8 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "../lib/passwordPolicy";
-import { registerUser } from "../services/authService";
-import type { UserRole } from "../types";
+import { getGoogleSignup, registerUser } from "../services/authService";
+import type { GoogleSignup, SignupRole } from "../types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,9 +36,32 @@ export function RegisterPage() {
 }
 
 function RegisterContent() {
-  const router = useRouter();
   const next = safeNextPath(useSearchParams().get("next"));
-  const [role, setRole] = useState<UserRole>("usuario");
+  // `undefined` while checking whether the user is back from a Google sign-up.
+  const [googleSignup, setGoogleSignup] = useState<
+    GoogleSignup | null | undefined
+  >(undefined);
+
+  useEffect(() => {
+    let active = true;
+    void getGoogleSignup().then((signup) => {
+      if (active) setGoogleSignup(signup);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (googleSignup === undefined) return null;
+  if (googleSignup) {
+    return <CompleteGoogleSignupForm signup={googleSignup} next={next} />;
+  }
+  return <RegisterForm next={next} />;
+}
+
+function RegisterForm({ next }: { next: string | null }) {
+  const router = useRouter();
+  const [role, setRole] = useState<SignupRole>("usuario");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
@@ -108,12 +132,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
       return;
     }
 
-    if (USE_MOCKS) {
-      router.replace(next ?? routes.account);
-      return;
-    }
-
-    router.replace(withNextParam(routes.login, next));
+    router.replace(homeForRole(result.user.role, next));
 
   } catch (error) {
     console.error("Error al registrar usuario:", error);
@@ -131,6 +150,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
       <p className="mt-2 mb-8 text-stone-600">
         Creá tu cuenta en un minuto y empezá a medir tu impacto.
       </p>
+      <GoogleButton />
       <AuthForm onSubmit={handleSubmit}>
         <RoleSelector
           value={role}

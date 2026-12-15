@@ -32,7 +32,7 @@ import {
 import { placeOrder } from "../services/checkoutService";
 
 export function CheckoutPage() {
-  return <RequireSession>{(user) => <Checkout user={user} />}</RequireSession>;
+  return <RequireSession roles={["usuario"]}>{(user) => <Checkout user={user} />}</RequireSession>;
 }
 
 function Checkout({ user }: { user: SessionUser }) {

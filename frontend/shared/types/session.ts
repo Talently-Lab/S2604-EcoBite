@@ -1,5 +1,8 @@
 /** Role values expected by the backend. */
-export type UserRole = "usuario" | "restaurante";
+export type UserRole = "usuario" | "restaurante" | "admin";
+
+/** Roles that can create an account (the admin is created by the backend). */
+export type SignupRole = Exclude<UserRole, "admin">;
 
 /** Logged-in user, with the profile data used by checkout and /account. */
 export interface SessionUser {
