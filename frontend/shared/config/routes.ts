@@ -1,3 +1,5 @@
+import type { UserRole } from "@/shared/types/session";
+
 export const routes = {
   home: "/",
   explore: "/explore",
@@ -69,3 +71,14 @@ export const landingSections = {
     label: "Para restaurantes",
   },
 } as const;
+
+/**
+ * Where each role lands after signing in. Customers go back to `next` (the
+ * protected page that sent them to the login) or to their account.
+ */
+export function homeForRole(role: UserRole, next?: string | null) {
+  if (role === "restaurante") return restaurantDashboardRoutes.orders;
+  if (role === "admin") return adminDashboardRoutes.overview;
+
+  return next ?? routes.account;
+}
