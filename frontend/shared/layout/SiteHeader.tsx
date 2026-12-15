@@ -4,8 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { routes } from "@/shared/config/routes";
-import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
+import { homeForRole, routes } from "@/shared/config/routes";
 import { logout } from "@/shared/services/sessionService";
 import {
   selectCartCount,
@@ -39,9 +38,14 @@ export function SiteHeader() {
   const onAccount = isAccountPath(pathname);
 
   const user = useSessionStore((state) => state.user);
-  const sessionHydrated = usePersistHydrated(useSessionStore);
+  const sessionHydrated = useSessionStore((state) => state.checked);
   const cartCount = useCartStore(selectCartCount);
   const openCart = useCartStore((state) => state.open);
+
+  // Customers go to their account; restaurants and admins to their panel.
+  const isCustomer = user?.role === "usuario";
+  const accountHref = user ? homeForRole(user.role) : routes.account;
+  const accountLabel = isCustomer ? "Mi cuenta" : "Mi panel";
 
   async function handleLogout() {
     close();
@@ -50,7 +54,7 @@ export function SiteHeader() {
   }
 
   const cartButton =
-    sessionHydrated && user ? (
+    sessionHydrated && isCustomer ? (
       <button
         type="button"
         onClick={() => {
@@ -76,11 +80,11 @@ export function SiteHeader() {
   ) : user ? (
     <>
       <Link
-        href={routes.account}
+        href={accountHref}
         aria-current={onAccount ? "page" : undefined}
         className={`${onAccount ? accountActiveDesktop : buttonStyles.quiet} py-2.5!`}
       >
-        <IconUser size={18} /> Mi cuenta
+        <IconUser size={18} /> {accountLabel}
       </Link>
       <button
         type="button"
@@ -181,14 +185,14 @@ export function SiteHeader() {
               {user ? (
                 <>
                   <Link
-                    href={routes.account}
+                    href={accountHref}
                     onClick={close}
                     aria-current={onAccount ? "page" : undefined}
                     className={
                       onAccount ? accountActiveMobile : buttonStyles.primary
                     }
                   >
-                    <IconUser size={18} /> Mi cuenta
+                    <IconUser size={18} /> {accountLabel}
                   </Link>
                   <button
                     type="button"

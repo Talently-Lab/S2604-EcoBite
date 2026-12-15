@@ -3,34 +3,35 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { routes, withNextParam } from "@/shared/config/routes";
-import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
 import { useSessionStore } from "@/shared/stores";
 import type { SessionUser } from "@/shared/types/session";
 
-export function RequireSession({
-  children,
-}: {
+type RequireSessionProps = {
   children: (user: SessionUser) => ReactNode;
-}) {
+};
+
+export function RequireSession({ children }: RequireSessionProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const hydrated = usePersistHydrated(useSessionStore);
+  const checked = useSessionStore((state) => state.checked);
   const user = useSessionStore((state) => state.user);
   const endedByUser = useSessionStore((state) => state.endedByUser);
 
   useEffect(() => {
-    if (!hydrated || user) return;
-    router.replace(
-      endedByUser
-        ? routes.home
-        : withNextParam(routes.login, `${pathname}${window.location.search}`),
-    );
-  }, [hydrated, user, endedByUser, pathname, router]);
+    if (!checked) return;
+    if (!user) {
+      router.replace(
+        endedByUser
+          ? routes.home
+          : withNextParam(routes.login, `${pathname}${window.location.search}`),
+      );
+    }
+  }, [checked, user, endedByUser, pathname, router]);
 
-  if (!hydrated || !user) {
+  if (!checked || !user) {
     return (
       <div
-        className="flex min-h-[60vh] items-center justify-center px-6"
+        className="flex min-h-[60vh] flex-1 items-center justify-center px-6"
         role="status"
         aria-live="polite"
       >

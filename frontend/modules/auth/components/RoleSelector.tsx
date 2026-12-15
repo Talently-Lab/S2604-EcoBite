@@ -1,13 +1,13 @@
-import type { UserRole } from "../types";
+import type { SignupRole } from "../types";
 
-const options: { value: UserRole; label: string }[] = [
+const options: { value: SignupRole; label: string }[] = [
   { value: "usuario", label: "Soy cliente" },
   { value: "restaurante", label: "Soy restaurante" },
 ];
 
 type RoleSelectorProps = {
-  value: UserRole;
-  onChange: (role: UserRole) => void;
+  value: SignupRole;
+  onChange: (role: SignupRole) => void;
 };
 
 export function RoleSelector({ value, onChange }: RoleSelectorProps) {

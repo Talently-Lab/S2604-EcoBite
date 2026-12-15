@@ -1,10 +1,10 @@
-
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  homeForRole,
   routes,
   safeNextPath,
   withNextParam,
@@ -54,7 +54,7 @@ function LoginContent() {
         return;
       }
 
-      router.replace(next ?? routes.account);
+      router.replace(homeForRole(result.user.role, next));
     } catch (error) {
       console.error("Error al iniciar sesión:", error);
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");

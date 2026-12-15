@@ -11,7 +11,6 @@ import {
 } from "@/shared/config/routes";
 import { isOpenNow } from "@/shared/lib/openingHours";
 import { useNow } from "@/shared/lib/useNow";
-import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
 import { useCartStore, useSessionStore } from "@/shared/stores";
 import type { Dish } from "@/shared/types/dish";
 import type { CatalogRestaurant } from "@/shared/types/restaurant";
@@ -90,7 +89,7 @@ function RestaurantDetail({
   const addItem = useCartStore((state) => state.addItem);
   const router = useRouter();
   const hasSession = useSessionStore((state) => state.user !== null);
-  const sessionHydrated = usePersistHydrated(useSessionStore);
+  const sessionHydrated = useSessionStore((state) => state.checked);
   const [sort, setSort] = useState<MenuSort>("recommended");
   const sortedDishes = useMemo(() => sortDishes(dishes, sort), [dishes, sort]);
 

@@ -3,9 +3,8 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { USE_MOCKS } from "@/shared/config/env";
 import {
-  restaurantDashboardRoutes,
+  homeForRole,
   routes,
   safeNextPath,
   withNextParam,
@@ -22,7 +21,7 @@ import {
   PASSWORD_MIN_LENGTH,
 } from "../lib/passwordPolicy";
 import { registerUser } from "../services/authService";
-import type { UserRole } from "../types";
+import type { SignupRole } from "../types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,9 +34,13 @@ export function RegisterPage() {
 }
 
 function RegisterContent() {
-  const router = useRouter();
   const next = safeNextPath(useSearchParams().get("next"));
-  const [role, setRole] = useState<UserRole>("usuario");
+  return <RegisterForm next={next} />;
+}
+
+function RegisterForm({ next }: { next: string | null }) {
+  const router = useRouter();
+  const [role, setRole] = useState<SignupRole>("usuario");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
@@ -108,12 +111,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
       return;
     }
 
-    if (USE_MOCKS) {
-      router.replace(next ?? routes.account);
-      return;
-    }
-
-    router.replace(withNextParam(routes.login, next));
+    router.replace(homeForRole(result.user.role, next));
 
   } catch (error) {
     console.error("Error al registrar usuario:", error);
