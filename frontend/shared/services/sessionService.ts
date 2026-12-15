@@ -125,10 +125,52 @@ export async function logout() {
   useSessionStore.getState().signOut();
 }
 
+/**
+ * Saves the customer's profile with `PATCH /users/me` (name, phone and
+ * address; only the fields that changed).
+ *
+ * The email can't be edited and the zone is only kept in memory: the backend
+ * has no endpoint for them yet.
+ */
 export async function saveProfile(
   values: ProfileValues,
 ): Promise<{ success: true } | { success: false; error: string }> {
-  // TODO: PATCH /users/me with `nombre`, `telefono`, `direccion`.
-  useSessionStore.getState().updateProfile(values);
+  const user = useSessionStore.getState().user;
+  if (!user) return { success: false, error: "Tu sesión expiró" };
+
+  const body: Record<string, string> = {};
+  if (values.name !== user.name) body.nombre = values.name;
+  // The backend rejects empty values: a phone or address can't be cleared.
+  if (values.phone && values.phone !== user.phone) body.telefono = values.phone;
+  if (values.address && values.address !== user.address) {
+    body.direccion = values.address;
+  }
+
+  if (Object.keys(body).length > 0) {
+    try {
+      const response = await fetch(apiUrl("/users/me"), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => null);
+        return {
+          success: false,
+          error: json?.message ?? "No pudimos guardar tus datos",
+        };
+      }
+    } catch {
+      return { success: false, error: "Error de conexión con el servidor" };
+    }
+  }
+
+  useSessionStore.getState().updateProfile({
+    name: values.name,
+    phone: values.phone || user.phone,
+    address: values.address || user.address,
+    zone: values.zone,
+  });
   return { success: true };
 }

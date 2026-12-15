@@ -14,7 +14,6 @@ import {
 type Field = "name" | "email" | "phone" | "address" | "zone";
 type Errors = Partial<Record<Field, string>>;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[\d\s()-]{8,20}$/;
 
 type Draft = Record<Field, string>;
@@ -50,14 +49,11 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = draft.name.trim();
-    const email = draft.email.trim();
     const phone = draft.phone.trim();
     const address = draft.address.trim();
 
     const nextErrors: Errors = {};
     if (!name) nextErrors.name = "Ingresá tu nombre";
-    if (!EMAIL_PATTERN.test(email))
-      nextErrors.email = "Ingresá un email válido";
     if (phone && !PHONE_PATTERN.test(phone))
       nextErrors.phone = "Ingresá un teléfono válido";
     if (address && !draft.zone)
@@ -68,7 +64,7 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
     setIsSaving(true);
     const result = await saveProfile({
       name,
-      email,
+      email: user.email,
       phone: phone || undefined,
       address: address || undefined,
       zone: address ? draft.zone : undefined,
@@ -78,7 +74,7 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
     if (result.success) {
       setDraft({
         name,
-        email,
+        email: user.email,
         phone,
         address,
         zone: address ? draft.zone : "",
@@ -124,16 +120,18 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
               />
             </FormField>
           </div>
-          <FormField label="Email" htmlFor={id("email")} error={errors.email}>
+          {/* TODO(back): no endpoint to change the email yet. */}
+          <FormField
+            label="Email"
+            htmlFor={id("email")}
+            hint="Es el de tu cuenta, no se puede cambiar."
+          >
             <input
               id={id("email")}
               type="email"
-              inputMode="email"
-              autoComplete="email"
               value={draft.email}
-              onChange={update("email")}
-              className={fieldControlClasses}
-              {...errorProps("email")}
+              readOnly
+              className={`${fieldControlClasses} cursor-not-allowed bg-surface-alt text-ink-3`}
             />
           </FormField>
           <FormField
