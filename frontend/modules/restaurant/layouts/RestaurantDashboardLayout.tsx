@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { restaurantDashboardRoutes } from "@/shared/config/routes";
 import {
   DashboardShell,
@@ -11,11 +11,12 @@ import { SharedStoresHydrator } from "@/shared/layout/SharedStoresHydrator";
 import {
   IconDish,
   IconReceipt,
-  IconRecycle,
+  IconStorefront,
   IconUsers,
 } from "@/shared/ui/icons";
 import type { SessionUser } from "@/shared/types/session";
-import { getMyRestaurantName } from "../services/restaurantService";
+import { getMyRestaurant } from "../services/restaurantService";
+import { useMyRestaurantStore } from "../stores/myRestaurantStore";
 
 const navGroups: DashboardNavGroup[] = [
   {
@@ -36,11 +37,6 @@ const navGroups: DashboardNavGroup[] = [
         label: "Platillos",
         icon: <IconDish size={18} />,
       },
-      {
-        href: restaurantDashboardRoutes.materials,
-        label: "Materiales eco",
-        icon: <IconRecycle size={18} />,
-      },
     ],
   },
   {
@@ -50,6 +46,16 @@ const navGroups: DashboardNavGroup[] = [
         href: restaurantDashboardRoutes.customers,
         label: "Clientes",
         icon: <IconUsers size={18} />,
+      },
+    ],
+  },
+  {
+    caption: "Mi restaurante",
+    items: [
+      {
+        href: restaurantDashboardRoutes.profile,
+        label: "Perfil y horarios",
+        icon: <IconStorefront size={18} />,
       },
     ],
   },
@@ -77,26 +83,27 @@ function PortalShell({
   user: SessionUser;
   children: ReactNode;
 }) {
-  // The account name until the restaurant's own name arrives.
-  const [restaurantName, setRestaurantName] = useState(user.name);
+  const restaurantName = useMyRestaurantStore((state) => state.name);
+  const setRestaurantName = useMyRestaurantStore((state) => state.setName);
 
   useEffect(() => {
     let active = true;
-    getMyRestaurantName()
-      .then((name) => {
+    getMyRestaurant()
+      .then(({ name }) => {
         if (active) setRestaurantName(name);
       })
       .catch((error) => console.error("No se pudo cargar el restaurante:", error));
     return () => {
       active = false;
     };
-  }, []);
+  }, [setRestaurantName]);
 
   return (
     <DashboardShell
       workspace="Portal restaurante"
       navGroups={navGroups}
-      profile={{ name: restaurantName, role: "Restaurante" }}
+      // The account name until the restaurant's own name arrives.
+      profile={{ name: restaurantName ?? user.name, role: "Restaurante" }}
     >
       {children}
     </DashboardShell>

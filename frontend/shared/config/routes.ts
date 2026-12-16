@@ -46,8 +46,8 @@ export function safeNextPath(next: string | null | undefined) {
 export const restaurantDashboardRoutes = {
   orders: `${routes.restaurantPortal}/orders`,
   dishes: `${routes.restaurantPortal}/dishes`,
-  materials: `${routes.restaurantPortal}/materials`,
   customers: `${routes.restaurantPortal}/customers`,
+  profile: `${routes.restaurantPortal}/profile`,
 } as const;
 
 export const adminDashboardRoutes = {

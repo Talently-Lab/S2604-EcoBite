@@ -1,61 +1,25 @@
-import type { ComponentType } from "react";
 import type { StatusTone } from "@/shared/ui/dashboard";
-import { IconCheck, IconPause, IconRestore } from "@/shared/ui/icons";
-import type { CatalogRestaurant, RestaurantStatus } from "@/shared/types/restaurant";
+import type { AdminRestaurant } from "../types";
+
+export type RestaurantStatus = "active" | "inactive";
+
+export const statusOf = (restaurant: AdminRestaurant): RestaurantStatus =>
+  restaurant.active ? "active" : "inactive";
 
 export const restaurantStatusConfig: Record<
   RestaurantStatus,
   { label: string; tone: StatusTone }
 > = {
   active: { label: "Activo", tone: "success" },
-  pending: { label: "Pendiente", tone: "warning" },
-  suspended: { label: "Suspendido", tone: "neutral" },
-};
-
-export type StatusActionIntent = "activate" | "suspend";
-
-/** The single status change available from each status. */
-export const restaurantStatusAction: Record<
-  RestaurantStatus,
-  {
-    verb: string;
-    title: string;
-    Icon: ComponentType<{ size?: number }>;
-    tone: "default" | "danger";
-    intent: StatusActionIntent;
-  }
-> = {
-  pending: {
-    verb: "Aprobar",
-    title: "Aprobar (dar de alta)",
-    Icon: IconCheck,
-    tone: "default",
-    intent: "activate",
-  },
-  active: {
-    verb: "Suspender",
-    title: "Suspender (dar de baja)",
-    Icon: IconPause,
-    tone: "danger",
-    intent: "suspend",
-  },
-  suspended: {
-    verb: "Reactivar",
-    title: "Reactivar",
-    Icon: IconRestore,
-    tone: "default",
-    intent: "activate",
-  },
+  inactive: { label: "Inactivo", tone: "neutral" },
 };
 
 export const restaurantStatuses = Object.keys(
   restaurantStatusConfig,
 ) as RestaurantStatus[];
 
-export const countByStatus = (
-  restaurants: CatalogRestaurant[],
-  status: RestaurantStatus,
-) => restaurants.filter((restaurant) => restaurant.status === status).length;
+export const countActive = (restaurants: AdminRestaurant[]) =>
+  restaurants.filter((restaurant) => restaurant.active).length;
 
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit",
@@ -64,6 +28,6 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
   timeZone: "UTC",
 });
 
-/** `2025-03-12` → `12/03/2025` */
+/** `2025-03-12T…` → `12/03/2025` */
 export const formatJoinedAt = (iso: string) =>
   dateFormatter.format(new Date(iso));

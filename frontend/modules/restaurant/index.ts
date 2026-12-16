@@ -3,5 +3,5 @@ export { ExplorePage } from "./pages/ExplorePage";
 export { RestaurantDetailPage } from "./pages/RestaurantDetailPage";
 export { RestaurantDashboardLayout } from "./layouts/RestaurantDashboardLayout";
 export { DishesPage } from "./pages/DishesPage";
-export { MaterialsPage } from "./pages/MaterialsPage";
 export { CustomersPage } from "./pages/CustomersPage";
+export { RestaurantProfilePage } from "./pages/RestaurantProfilePage";

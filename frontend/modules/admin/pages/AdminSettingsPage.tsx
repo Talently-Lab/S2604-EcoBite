@@ -1,11 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePersistHydrated } from "@/shared/lib/usePersistHydrated";
 import { PageHeader } from "@/shared/ui/dashboard";
 import { CoverageZones } from "../components/CoverageZones";
-import { GeneralSettingsForm } from "../components/GeneralSettingsForm";
-import { useSettingsStore } from "../stores/settingsStore";
 
 function SettingsSection({
   id,
@@ -35,8 +32,6 @@ function SettingsSection({
 }
 
 export function AdminSettingsPage() {
-  const hydrated = usePersistHydrated(useSettingsStore);
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -46,18 +41,9 @@ export function AdminSettingsPage() {
       />
 
       <SettingsSection
-        id="general-settings"
-        title="Información general"
-        description="Estos datos se muestran en la plataforma."
-      >
-        {/* Remount once the saved settings load so the draft starts from them. */}
-        <GeneralSettingsForm key={hydrated ? "saved" : "seed"} />
-      </SettingsSection>
-
-      <SettingsSection
         id="coverage-settings"
         title="Zonas de cobertura"
-        description="Barrios donde opera el piloto. Los restaurantes solo se dan de alta en estas zonas."
+        description="Barrios donde opera el piloto. Los clientes y los restaurantes eligen entre estas zonas."
       >
         <CoverageZones />
       </SettingsSection>

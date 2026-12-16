@@ -1,13 +1,10 @@
 import { ApiError, apiFetch } from "@/shared/lib/api";
+import { parseBadges } from "@/shared/lib/badges";
 import type { MenuDish, PackagingType } from "@/shared/types/dish";
-import type {
-  Restaurant,
-  SustainabilityBadge,
-  WeeklySchedule,
-} from "@/shared/types/restaurant";
+import type { Restaurant, WeeklySchedule } from "@/shared/types/restaurant";
 
 /** One day of `horarios`. `dia_semana`: 0 = Monday … 6 = Sunday. */
-interface ScheduleApiResponse {
+export interface ScheduleApiResponse {
   dia_semana: number;
   hora_apertura: string | null;
   hora_cierre: string | null;
@@ -21,7 +18,8 @@ interface RestaurantApiResponse {
   direccion: string | null;
   imagen_url: string | null;
   categoria: string | null;
-  badge_sustentabilidad: string | null;
+  /** JSON array of badges (`["biodegradable"]`), or `null`. */
+  badge_sustentabilidad: unknown;
   co2_total_ahorrado: number | string | null;
   horarios?: ScheduleApiResponse[];
 }
@@ -38,12 +36,6 @@ interface ProductApiResponse {
   categoria: string | null;
 }
 
-const badgesByApiValue: Record<string, SustainabilityBadge> = {
-  sinemisiones: "sinEmisiones",
-  ecofriendly: "ecoFriendly",
-  biodegradable: "biodegradable",
-};
-
 const apiPackagingTypes = new Set<string>([
   "biodegradable",
   "compostable",
@@ -53,7 +45,8 @@ const apiPackagingTypes = new Set<string>([
 /** `"09:00:00"` → `"09:00"` */
 const toTime = (value: string) => value.slice(0, 5);
 
-function toSchedule(days: ScheduleApiResponse[] = []): WeeklySchedule {
+/** `horarios` of the backend → hours of the week. */
+export function toSchedule(days: ScheduleApiResponse[] = []): WeeklySchedule {
   const schedule: WeeklySchedule = Array(7).fill(null);
   for (const day of days) {
     if (day.hora_apertura && day.hora_cierre) {
@@ -74,9 +67,8 @@ function toRestaurant(data: RestaurantApiResponse): Restaurant {
     cuisine: data.categoria ?? "",
     description: data.descripcion ?? "",
     address: data.direccion ?? "",
-    sustainabilityBadge: data.badge_sustentabilidad
-      ? (badgesByApiValue[data.badge_sustentabilidad.toLowerCase()] ?? null)
-      : null,
+    // The card shows one badge: the first one the admin assigned.
+    sustainabilityBadge: parseBadges(data.badge_sustentabilidad)[0] ?? null,
     co2SavedKg: Number(data.co2_total_ahorrado) || 0,
     schedule: toSchedule(data.horarios),
   };

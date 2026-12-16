@@ -2,6 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { formatMoney, getInitials } from "@/shared/lib/format";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
+import { getRestaurantOrders } from "@/shared/services/ordersService";
+import { useZones } from "@/shared/services/zonesService";
 import {
   DataTable,
   EntityCell,
@@ -15,7 +18,7 @@ import {
   type Column,
 } from "@/shared/ui/dashboard";
 import { IconCo2Down, IconReceipt, IconUsers } from "@/shared/ui/icons";
-import { mockCustomers } from "../data/mockDashboard";
+import { customersFromOrders } from "../lib/customers";
 import type { Customer } from "../types";
 
 /** Customers with this many orders or more count as recurring. */
@@ -50,8 +53,13 @@ const isRecurring = (customer: Customer) =>
   customer.orders >= RECURRING_MIN_ORDERS;
 
 export function CustomersPage() {
-  // Read-only for now: customers come from the restaurant's orders.
-  const customers = mockCustomers;
+  const ordersData = useRemoteData(getRestaurantOrders, "restaurant-orders");
+  const zones = useZones();
+  // Without zones the table still works: the zone shows as unknown.
+  const customers = useMemo(
+    () => customersFromOrders(ordersData.data ?? [], zones.data ?? []),
+    [ordersData.data, zones.data],
+  );
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState<Segment>("all");
 
@@ -59,7 +67,7 @@ export function CustomersPage() {
     const search = query.trim().toLowerCase();
     return customers.filter(
       (customer) =>
-        `${customer.name} ${customer.email} ${customer.zone}`
+        `${customer.name} ${customer.email} ${customer.phone} ${customer.zone}`
           .toLowerCase()
           .includes(search) &&
         (segment === "all" ||
@@ -68,16 +76,25 @@ export function CustomersPage() {
     );
   }, [customers, query, segment]);
 
-  const recurringShare = Math.round(
-    (customers.filter(isRecurring).length / customers.length) * 100,
-  );
+  const recurringShare =
+    customers.length > 0
+      ? Math.round(
+          (customers.filter(isRecurring).length / customers.length) * 100,
+        )
+      : 0;
   const totalCo2 = customers.reduce(
     (sum, customer) => sum + customer.co2SavedKg,
     0,
   );
+  const orderCount = customers.reduce(
+    (sum, customer) => sum + customer.orders,
+    0,
+  );
   const averageTicket =
-    customers.reduce((sum, customer) => sum + customer.totalSpent, 0) /
-    customers.reduce((sum, customer) => sum + customer.orders, 0);
+    orderCount > 0
+      ? customers.reduce((sum, customer) => sum + customer.totalSpent, 0) /
+        orderCount
+      : 0;
 
   const columns: Column<Customer>[] = [
     {
@@ -88,11 +105,22 @@ export function CustomersPage() {
         <EntityCell
           icon={getInitials(customer.name)}
           title={customer.name}
-          subtitle={customer.email}
+          subtitle={customer.email || customer.phone || "Sin contacto"}
         />
       ),
     },
-    { key: "zone", header: "Zona", cell: (customer) => customer.zone },
+    {
+      key: "phone",
+      header: "Teléfono",
+      cell: (customer) =>
+        customer.phone || <span className="text-ink-3">—</span>,
+    },
+    {
+      key: "zone",
+      header: "Zona",
+      cell: (customer) =>
+        customer.zone || <span className="text-ink-3">Sin zona</span>,
+    },
     {
       key: "orders",
       header: "Pedidos",
@@ -110,7 +138,7 @@ export function CustomersPage() {
     },
     {
       key: "spent",
-      header: "Total gastado",
+      header: "Total en productos",
       cell: (customer) => (
         <span className="font-semibold">
           {formatMoney(customer.totalSpent)}
@@ -170,7 +198,7 @@ export function CustomersPage() {
       <Toolbar>
         <SearchField
           label="Buscar clientes"
-          placeholder="Buscar por nombre, correo o zona"
+          placeholder="Buscar por nombre, email, teléfono o zona"
           value={query}
           onChange={setQuery}
         />
@@ -186,13 +214,20 @@ export function CustomersPage() {
         rows={filtered}
         columns={columns}
         getRowId={(customer) => customer.id}
-        emptyMessage="No encontramos clientes con esos filtros."
+        emptyMessage={
+          ordersData.loading
+            ? "Cargando clientes…"
+            : (ordersData.error ??
+              (customers.length === 0
+                ? "Todavía no tenés clientes. Aparecen cuando te hacen su primer pedido."
+                : "No encontramos clientes con esos filtros."))
+        }
         footer={`${filtered.length} de ${customers.length} clientes`}
         mobileTitle={(customer) => (
           <EntityCell
             icon={getInitials(customer.name)}
             title={customer.name}
-            subtitle={customer.email}
+            subtitle={customer.email || customer.phone || "Sin contacto"}
           />
         )}
       />

@@ -1,39 +1,43 @@
 import { RowActionButton } from "@/shared/ui/dashboard";
-import { IconEdit } from "@/shared/ui/icons";
-import { restaurantStatusAction } from "../lib/restaurants";
-import type { CatalogRestaurant } from "@/shared/types/restaurant";
+import { IconCheck, IconEdit, IconPause } from "@/shared/ui/icons";
+import type { AdminRestaurant } from "../types";
 
 type RestaurantRowActionsProps = {
-  restaurant: CatalogRestaurant;
-  onActivate: (restaurant: CatalogRestaurant) => void;
-  onSuspend: (restaurant: CatalogRestaurant) => void;
-  onEdit: (restaurant: CatalogRestaurant) => void;
+  restaurant: AdminRestaurant;
+  onActivate: (restaurant: AdminRestaurant) => void;
+  onDeactivate: (restaurant: AdminRestaurant) => void;
+  onEdit: (restaurant: AdminRestaurant) => void;
 };
 
-/** Status change for the row's current status, plus edit. */
+/** Activate or deactivate, plus category and badges. */
 export function RestaurantRowActions({
   restaurant,
   onActivate,
-  onSuspend,
+  onDeactivate,
   onEdit,
 }: RestaurantRowActionsProps) {
-  const { verb, title, Icon, tone, intent } =
-    restaurantStatusAction[restaurant.status];
-  const handlers = { activate: onActivate, suspend: onSuspend };
-
   return (
     <>
-      <RowActionButton
-        icon={<Icon size={18} />}
-        label={`${verb} ${restaurant.name}`}
-        title={title}
-        tone={tone}
-        onClick={() => handlers[intent](restaurant)}
-      />
+      {restaurant.active ? (
+        <RowActionButton
+          icon={<IconPause size={18} />}
+          label={`Desactivar ${restaurant.name}`}
+          title="Desactivar"
+          tone="danger"
+          onClick={() => onDeactivate(restaurant)}
+        />
+      ) : (
+        <RowActionButton
+          icon={<IconCheck size={18} />}
+          label={`Activar ${restaurant.name}`}
+          title="Activar"
+          onClick={() => onActivate(restaurant)}
+        />
+      )}
       <RowActionButton
         icon={<IconEdit size={18} />}
-        label={`Editar ${restaurant.name}`}
-        title="Editar"
+        label={`Categoría e insignias de ${restaurant.name}`}
+        title="Categoría e insignias"
         onClick={() => onEdit(restaurant)}
       />
     </>
