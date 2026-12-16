@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { legalSections } from "@/shared/config/routes";
 import type { CartGroup } from "@/shared/lib/cart";
 import { countPackages, linesSubtotal } from "@/shared/lib/delivery";
 import { formatMoney } from "@/shared/lib/format";
@@ -129,7 +131,15 @@ export function CheckoutSummary({
             : `Confirmar pedido · ${formatMoney(total)}`}
         </button>
         <p className="mt-2 text-center text-footer font-normal text-ink-3">
-          Al confirmar, aceptás nuestros términos de compra.
+          Al confirmar, aceptás nuestros{" "}
+          <Link
+            href={legalSections.orders}
+            target="_blank"
+            className="underline underline-offset-2 hover:text-forest"
+          >
+            términos de compra
+          </Link>
+          .
         </p>
       </article>
     </aside>

@@ -11,6 +11,7 @@ import { AuthForm } from "./AuthForm";
 import { FormError } from "./FormError";
 import { RoleSelector } from "./RoleSelector";
 import { SubmitButton } from "./SubmitButton";
+import { TermsCheckbox } from "./TermsCheckbox";
 
 type CompleteGoogleSignupFormProps = {
   signup: GoogleSignup;
@@ -97,25 +98,7 @@ export function CompleteGoogleSignupForm({
             onChange={(e) => setAddress(e.target.value)}
           />
         )}
-        <label className="flex items-start gap-2 text-sm text-stone-700">
-          <input
-            type="checkbox"
-            name="acceptTerms"
-            checked={acceptsTerms}
-            onChange={(e) => setAcceptsTerms(e.target.checked)}
-            required
-            className="mt-0.5 size-4 accent-emerald-700"
-          />
-          <span>
-            Acepto los{" "}
-            <Link
-              href="#"
-              className="font-medium text-emerald-800 hover:underline"
-            >
-              términos y condiciones
-            </Link>
-          </span>
-        </label>
+        <TermsCheckbox checked={acceptsTerms} onChange={setAcceptsTerms} />
         <SubmitButton disabled={!canSubmit}>
           {isLoading ? "Creando cuenta..." : "Crear cuenta"}
         </SubmitButton>

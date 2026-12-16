@@ -85,7 +85,7 @@ export const comparisonRows = [
   { topic: "Tu comida llega protegida", others: "Bolsas y envases descartables", ecobite: "Envases biodegradables" },
   { topic: "Elegís cómo llega", others: "Emisiones sin medir", ecobite: "Repartos en bici o eléctricos" },
   { topic: "Sabés qué generás", others: "Sin datos de impacto", ecobite: "CO₂ visible en cada pedido" },
-  { topic: "Tu local puede crecer", others: "Comisiones poco claras", ecobite: "Comisiones justas y transparentes" },
+  { topic: "Tu local se destaca", others: "Todos los locales se ven iguales", ecobite: "Insignias de sustentabilidad" },
 ];
 
 export type PilotNeighborhood = {
