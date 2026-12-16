@@ -21,6 +21,11 @@ const columns = [
   },
 ];
 
+const legalLinks = [
+  { label: "Términos y condiciones", href: routes.terms },
+  { label: "Privacidad", href: routes.privacy },
+];
+
 export function SiteFooter() {
   return (
     <footer className="bg-forest text-mint-pale">
@@ -59,7 +64,17 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-295 flex-col gap-2 px-6 py-6 text-footer font-normal text-mint-pale/60 sm:flex-row sm:justify-between">
           <span>© 2026 EcoBite · Hecho en Buenos Aires</span>
-          <span>Economía circular, un pedido a la vez</span>
+          <nav aria-label="Legal" className="flex gap-5">
+            {legalLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="transition-colors hover:text-white"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>

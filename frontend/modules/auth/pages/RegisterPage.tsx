@@ -17,6 +17,7 @@ import { GoogleButton } from "../components/GoogleButton";
 import { PasswordChecklist } from "../components/PasswordChecklist";
 import { RoleSelector } from "../components/RoleSelector";
 import { SubmitButton } from "../components/SubmitButton";
+import { TermsCheckbox } from "../components/TermsCheckbox";
 import {
   checkPassword,
   PASSWORD_MAX_LENGTH,
@@ -214,25 +215,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
             Las contraseñas no coinciden
           </p>
         )}
-        <label className="flex items-start gap-2 text-sm text-stone-700">
-          <input
-            type="checkbox"
-            name="acceptTerms"
-            checked={acceptsTerms}
-            onChange={(e) => setAcceptsTerms(e.target.checked)}
-            required
-            className="mt-0.5 size-4 accent-emerald-700"
-          />
-          <span>
-            Acepto los{" "}
-            <Link
-              href="#"
-              className="font-medium text-emerald-800 hover:underline"
-            >
-              términos y condiciones
-            </Link>
-          </span>
-        </label>
+        <TermsCheckbox checked={acceptsTerms} onChange={setAcceptsTerms} />
         <SubmitButton disabled={!canSubmit}>
           {isLoading ? "Creando cuenta..." : "Registrarse"}
         </SubmitButton>
