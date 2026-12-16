@@ -9,7 +9,7 @@
 | [TypeScript](https://www.typescriptlang.org) | 5       | Tipado estático (modo `strict`)                                  |
 | [Tailwind CSS](https://tailwindcss.com)      | 4       | Estilos, con los tokens de diseño definidos en `app/globals.css` |
 | [Motion](https://motion.dev)                 | 14      | Animaciones y transiciones entre páginas                         |
-| [Zustand](https://zustand.docs.pmnd.rs)      | 5       | Estado compartido (stores por módulo, persistencia mock)         |
+| [Zustand](https://zustand.docs.pmnd.rs)      | 5       | Estado compartido (stores por módulo, carrito persistido)         |
 | [Sonner](https://sonner.emilkowal.ski)       | 2       | Avisos (toasts) de toda la app                                   |
 | [ESLint](https://eslint.org)                 | 9       | Linter (`eslint-config-next`)                                    |
 | `next/font`                                  | —       | Tipografías Bricolage Grotesque y DM Sans                        |
@@ -30,11 +30,10 @@ modules/        Un módulo por dominio de negocio.
 shared/         Código reutilizable entre módulos.
   config/       Rutas de la app (routes.ts) y variables de entorno (env.ts).
   layout/       Header, carrito, footer, layout del sitio, protección de rutas y shell de los dashboards.
-  lib/          Helpers (llamadas al backend, formato, envío, pedidos, horarios, hidratación de stores, store mock temporal).
-  stores/       Stores de Zustand compartidos (sesión, catálogo y platos mock, carrito).
+  lib/          Helpers (llamadas al backend, formato, envío, pedidos, horarios, insignias, hidratación de stores).
+  stores/       Stores de Zustand compartidos (sesión y carrito).
   services/     Servicios compartidos con el backend (sesión y perfil, catálogo, pedidos, zonas).
   types/        Tipos de dominio compartidos.
-  mocks/        Datos mock de los stores compartidos.
   ui/           Componentes de UI genéricos (botones, inputs, logo, íconos, piezas de dashboard).
 ```
 
