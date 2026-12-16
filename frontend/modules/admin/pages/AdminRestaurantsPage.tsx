@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { apiErrorMessage } from "@/shared/lib/api";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
 import {
   ConfirmDialog,
   DataTable,
@@ -9,23 +11,31 @@ import {
   SearchField,
   SelectFilter,
   Toolbar,
-  dashboardButton,
 } from "@/shared/ui/dashboard";
-import { IconPlus } from "@/shared/ui/icons";
-import { RestaurantFormDialog } from "../components/RestaurantFormDialog";
 import {
   RestaurantNameCell,
   getRestaurantColumns,
 } from "../components/restaurantColumns";
 import { RestaurantRowActions } from "../components/RestaurantRowActions";
 import {
-  countByStatus,
+  RestaurantSettingsDialog,
+  type RestaurantSettings,
+} from "../components/RestaurantSettingsDialog";
+import {
+  countActive,
   restaurantStatusConfig,
   restaurantStatuses,
+  statusOf,
+  type RestaurantStatus,
 } from "../lib/restaurants";
-import { useCatalogStore } from "@/shared/stores";
-import { useSettingsStore } from "../stores/settingsStore";
-import type { CatalogRestaurant, RestaurantFormValues, RestaurantStatus } from "@/shared/types/restaurant";
+import {
+  getAdminRestaurants,
+  getRestaurantCategories,
+  setRestaurantActive,
+  setRestaurantBadges,
+  setRestaurantCategory,
+} from "../services/adminService";
+import type { AdminRestaurant } from "../types";
 
 type StatusFilter = RestaurantStatus | "all";
 
@@ -37,81 +47,123 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
   })),
 ];
 
-type FormState = CatalogRestaurant | null | undefined;
+const NO_ZONE = "none";
+
+const sameBadges = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((badge) => b.includes(badge));
 
 export function AdminRestaurantsPage() {
-  const restaurants = useCatalogStore((state) => state.restaurants);
-  const addRestaurant = useCatalogStore((state) => state.addRestaurant);
-  const updateRestaurant = useCatalogStore(
-    (state) => state.updateRestaurant,
+  const restaurantsData = useRemoteData(getAdminRestaurants, "admin-restaurants");
+  const categoriesData = useRemoteData(
+    getRestaurantCategories,
+    "admin-categories",
   );
-  const setStatus = useCatalogStore((state) => state.setStatus);
-  const coverageZones = useSettingsStore((state) => state.coverageZones);
+  const restaurants = useMemo(
+    () => restaurantsData.data ?? [],
+    [restaurantsData.data],
+  );
 
   const [query, setQuery] = useState("");
   const [status, setStatusFilter] = useState<StatusFilter>("all");
   const [zone, setZone] = useState("all");
-  const [formRestaurant, setFormRestaurant] = useState<FormState>(undefined);
-  const [suspending, setSuspending] = useState<CatalogRestaurant | null>(null);
+  const [editing, setEditing] = useState<AdminRestaurant | null>(null);
+  const [deactivating, setDeactivating] = useState<AdminRestaurant | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
 
-  // Zones in use plus coverage zones, so restaurants left outside coverage can still be filtered.
+  const categoryName = useMemo(() => {
+    const names = new Map(
+      (categoriesData.data ?? []).map((category) => [category.id, category.name]),
+    );
+    return (restaurant: AdminRestaurant) =>
+      restaurant.categoryId === null
+        ? ""
+        : (names.get(restaurant.categoryId) ?? "");
+  }, [categoriesData.data]);
+
   const zoneOptions = useMemo(() => {
-    const zones = new Set([
-      ...coverageZones,
-      ...restaurants.map((restaurant) => restaurant.zone),
-    ]);
+    const zones = new Set(
+      restaurants.map((restaurant) => restaurant.zone).filter(Boolean),
+    );
     return [
       { value: "all", label: "Todas las zonas" },
-      ...[...zones].map((value) => ({ value, label: value })),
+      ...[...zones].sort().map((value) => ({ value, label: value })),
+      { value: NO_ZONE, label: "Sin zona" },
     ];
-  }, [coverageZones, restaurants]);
+  }, [restaurants]);
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
     return restaurants.filter(
       (restaurant) =>
-        `${restaurant.name} ${restaurant.category} ${restaurant.contactEmail}`
+        `${restaurant.name} ${categoryName(restaurant)} ${restaurant.contactEmail}`
           .toLowerCase()
           .includes(search) &&
-        (status === "all" || restaurant.status === status) &&
-        (zone === "all" || restaurant.zone === zone),
+        (status === "all" || statusOf(restaurant) === status) &&
+        (zone === "all" ||
+          (zone === NO_ZONE ? !restaurant.zone : restaurant.zone === zone)),
     );
-  }, [restaurants, query, status, zone]);
+  }, [restaurants, query, status, zone, categoryName]);
 
-  function saveRestaurant(values: RestaurantFormValues) {
-    if (formRestaurant) {
-      updateRestaurant(formRestaurant.id, values);
-      toast.success("Restaurante actualizado");
-    } else {
-      addRestaurant(values);
-      toast.success(`${values.name} dado de alta`);
+  async function run(action: () => Promise<void>, success: string) {
+    setSaving(true);
+    try {
+      await action();
+      toast.success(success);
+      restaurantsData.reload();
+      return true;
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+      restaurantsData.reload();
+      return false;
+    } finally {
+      setSaving(false);
     }
-    setFormRestaurant(undefined);
   }
 
-  function activate(restaurant: CatalogRestaurant) {
-    const wasPending = restaurant.status === "pending";
-    setStatus(restaurant.id, "active");
-    toast.success(
-      wasPending
-        ? `${restaurant.name} aprobado y dado de alta`
-        : `${restaurant.name} reactivado`,
+  function activate(restaurant: AdminRestaurant) {
+    if (saving) return;
+    void run(
+      () => setRestaurantActive(restaurant.id, true),
+      `${restaurant.name} activado`,
     );
   }
 
-  function confirmSuspend() {
-    if (!suspending) return;
-    setStatus(suspending.id, "suspended");
-    toast.success(`${suspending.name} dado de baja`);
-    setSuspending(null);
+  async function confirmDeactivate() {
+    if (!deactivating || saving) return;
+    const { id, name } = deactivating;
+    await run(() => setRestaurantActive(id, false), `${name} desactivado`);
+    setDeactivating(null);
+  }
+
+  async function saveSettings(values: RestaurantSettings) {
+    if (!editing) return;
+    const restaurant = editing;
+    const changes: (() => Promise<void>)[] = [];
+    if (values.categoryId !== restaurant.categoryId)
+      changes.push(() => setRestaurantCategory(restaurant.id, values.categoryId));
+    if (!sameBadges(values.badges, restaurant.badges))
+      changes.push(() => setRestaurantBadges(restaurant.id, values.badges));
+    if (changes.length === 0) {
+      setEditing(null);
+      return;
+    }
+    const saved = await run(
+      async () => {
+        for (const change of changes) await change();
+      },
+      `${restaurant.name} actualizado`,
+    );
+    if (saved) setEditing(null);
   }
 
   const columns = useMemo(
-    () => getRestaurantColumns(coverageZones),
-    [coverageZones],
+    () => getRestaurantColumns(categoryName),
+    [categoryName],
   );
 
-  const pendingCount = countByStatus(restaurants, "pending");
+  const inactiveCount = restaurants.length - countActive(restaurants);
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,19 +171,9 @@ export function AdminRestaurantsPage() {
         eyebrow="Supervisión"
         title="Restaurantes"
         description={
-          pendingCount > 0
-            ? `Aprobá, suspendé o reactivá los locales de EcoBite. Hay ${pendingCount} ${pendingCount === 1 ? "solicitud pendiente" : "solicitudes pendientes"}.`
-            : "Aprobá, suspendé o reactivá los locales de EcoBite."
-        }
-        action={
-          <button
-            type="button"
-            className={dashboardButton.outline}
-            onClick={() => setFormRestaurant(null)}
-          >
-            <IconPlus size={18} />
-            Agregar restaurante
-          </button>
+          inactiveCount > 0
+            ? `Activá o desactivá los locales y asignales categoría e insignias. Hay ${inactiveCount} ${inactiveCount === 1 ? "restaurante inactivo" : "restaurantes inactivos"}.`
+            : "Activá o desactivá los locales y asignales categoría e insignias."
         }
       />
 
@@ -161,42 +203,56 @@ export function AdminRestaurantsPage() {
         columns={columns}
         getRowId={(restaurant) => restaurant.id}
         emptyMessage={
-          restaurants.length === 0
-            ? "Todavía no hay restaurantes en la plataforma."
-            : "No encontramos restaurantes con esos filtros."
+          restaurantsData.loading
+            ? "Cargando restaurantes…"
+            : (restaurantsData.error ??
+              (restaurants.length === 0
+                ? "Todavía no hay restaurantes en la plataforma."
+                : "No encontramos restaurantes con esos filtros."))
         }
         footer={`${filtered.length} de ${restaurants.length} restaurantes`}
         mobileTitle={(restaurant) => (
-          <RestaurantNameCell restaurant={restaurant} />
+          <RestaurantNameCell
+            restaurant={restaurant}
+            category={categoryName(restaurant)}
+          />
         )}
         actions={(restaurant) => (
           <RestaurantRowActions
             restaurant={restaurant}
             onActivate={activate}
-            onSuspend={setSuspending}
-            onEdit={setFormRestaurant}
+            onDeactivate={setDeactivating}
+            onEdit={(item) => {
+              if (!categoriesData.data) {
+                toast.error(
+                  categoriesData.error ?? "Esperá a que carguen las categorías",
+                );
+                return;
+              }
+              setEditing(item);
+            }}
           />
         )}
       />
 
-      {formRestaurant !== undefined && (
-        <RestaurantFormDialog
-          key={formRestaurant?.id ?? "new"}
-          open
-          restaurant={formRestaurant}
-          zones={coverageZones}
-          onClose={() => setFormRestaurant(undefined)}
-          onSave={saveRestaurant}
+      {editing && categoriesData.data && (
+        <RestaurantSettingsDialog
+          key={editing.id}
+          restaurant={editing}
+          categories={categoriesData.data}
+          saving={saving}
+          onClose={() => setEditing(null)}
+          onSave={(values) => void saveSettings(values)}
         />
       )}
 
       <ConfirmDialog
-        open={suspending !== null}
-        title={`¿Suspender "${suspending?.name ?? ""}"?`}
-        description="Deja de aparecer para los clientes y no recibe pedidos nuevos. Podés reactivarlo cuando quieras."
-        confirmText="Sí, suspender"
-        onConfirm={confirmSuspend}
-        onCancel={() => setSuspending(null)}
+        open={deactivating !== null}
+        title={`¿Desactivar "${deactivating?.name ?? ""}"?`}
+        description="Deja de aparecer para los clientes, no recibe pedidos nuevos y no puede entrar a su portal. Podés activarlo cuando quieras."
+        confirmText="Sí, desactivar"
+        onConfirm={() => void confirmDeactivate()}
+        onCancel={() => setDeactivating(null)}
       />
     </div>
   );

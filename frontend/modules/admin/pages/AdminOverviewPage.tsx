@@ -1,10 +1,12 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { adminDashboardRoutes } from "@/shared/config/routes";
-import { formatMoney, formatNumber } from "@/shared/lib/format";
+import { apiErrorMessage } from "@/shared/lib/api";
+import { formatKg, formatMoney, formatNumber } from "@/shared/lib/format";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
 import {
   EntityCell,
   PageHeader,
@@ -17,15 +19,18 @@ import {
   IconArrowRight,
   IconCheck,
   IconCo2Down,
-  IconPause,
   IconPin,
   IconReceipt,
   IconStorefront,
 } from "@/shared/ui/icons";
-import { mockPlatformMetrics } from "../data/mockAdmin";
-import { countByStatus, formatJoinedAt } from "../lib/restaurants";
-import { useCatalogStore, useSessionStore } from "@/shared/stores";
-import { useSettingsStore } from "../stores/settingsStore";
+import { useSessionStore } from "@/shared/stores";
+import { countActive, formatJoinedAt } from "../lib/restaurants";
+import {
+  getAdminRestaurants,
+  getCoverageZones,
+  getPlatformMetrics,
+  setRestaurantActive,
+} from "../services/adminService";
 
 const todayFormatter = new Intl.DateTimeFormat("es-AR", {
   weekday: "long",
@@ -70,27 +75,49 @@ function Panel({
 }
 
 export function AdminOverviewPage() {
-  const restaurants = useCatalogStore((state) => state.restaurants);
-  const setStatus = useCatalogStore((state) => state.setStatus);
-  const coverageZones = useSettingsStore((state) => state.coverageZones);
+  const restaurantsData = useRemoteData(getAdminRestaurants, "admin-restaurants");
+  const zonesData = useRemoteData(getCoverageZones, "admin-zones");
+  const metricsData = useRemoteData(getPlatformMetrics, "admin-metrics");
+  const restaurants = restaurantsData.data ?? [];
+  const coverageZones = zonesData.data ?? [];
+  const metrics = metricsData.data;
   const today = useToday();
+  const [activatingId, setActivatingId] = useState<number | null>(null);
 
-  const activeCount = countByStatus(restaurants, "active");
-  const suspendedCount = countByStatus(restaurants, "suspended");
-  const pending = restaurants
-    .filter((restaurant) => restaurant.status === "pending")
+  const activeCount = countActive(restaurants);
+  // New registrations start inactive: oldest first, as a queue.
+  const inactive = restaurants
+    .filter((restaurant) => !restaurant.active)
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+  const withoutCategory = restaurants.filter(
+    (restaurant) => restaurant.categoryId === null,
+  ).length;
 
   const activeByZone = coverageZones
-    .map((zone) => ({
-      zone,
+    .map(({ name }) => ({
+      zone: name,
       count: restaurants.filter(
-        (restaurant) =>
-          restaurant.zone === zone && restaurant.status === "active",
+        (restaurant) => restaurant.zone === name && restaurant.active,
       ).length,
     }))
     .sort((a, b) => b.count - a.count);
   const maxZoneCount = Math.max(1, ...activeByZone.map(({ count }) => count));
+
+  async function activate(id: number, name: string) {
+    if (activatingId !== null) return;
+    setActivatingId(id);
+    try {
+      await setRestaurantActive(id, true);
+      toast.success(`${name} activado`);
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setActivatingId(null);
+      restaurantsData.reload();
+    }
+  }
+
+  const loadingText = (error: string | null) => error ?? "Cargando…";
 
   // The admin layout only renders the page with a session.
   const adminName = useSessionStore((state) => state.user?.name ?? "");
@@ -112,17 +139,17 @@ export function AdminOverviewPage() {
           icon={<IconStorefront />}
         />
         <StatCard
-          label="Pendientes de alta"
-          value={pending.length}
-          hint={pending.length > 0 ? "Esperan tu aprobación" : "Todo al día"}
+          label="Inactivos"
+          value={inactive.length}
+          hint={inactive.length > 0 ? "No reciben pedidos" : "Todo al día"}
           icon={<IconAlert />}
-          emphasis={pending.length > 0 ? "warning" : "default"}
+          emphasis={inactive.length > 0 ? "warning" : "default"}
         />
         <StatCard
-          label="Suspendidos"
-          value={suspendedCount}
-          hint="Dados de baja"
-          icon={<IconPause />}
+          label="Sin categoría"
+          value={withoutCategory}
+          hint="Asignala desde Restaurantes"
+          icon={<IconStorefront />}
         />
         <StatCard
           label="Zonas de cobertura"
@@ -135,8 +162,8 @@ export function AdminOverviewPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           <Panel
-            title="Solicitudes pendientes"
-            description="Restaurantes que pidieron sumarse a EcoBite."
+            title="Restaurantes inactivos"
+            description="Los restaurantes nuevos quedan inactivos hasta que los actives."
             action={
               <Link
                 href={adminDashboardRoutes.restaurants}
@@ -147,13 +174,17 @@ export function AdminOverviewPage() {
               </Link>
             }
           >
-            {pending.length === 0 ? (
+            {restaurantsData.data === null ? (
               <p className="px-4 py-10 text-center text-body-small text-ink-3">
-                No hay solicitudes pendientes.
+                {loadingText(restaurantsData.error)}
+              </p>
+            ) : inactive.length === 0 ? (
+              <p className="px-4 py-10 text-center text-body-small text-ink-3">
+                No hay restaurantes inactivos.
               </p>
             ) : (
               <ul className="divide-y divide-line-soft">
-                {pending.map((restaurant) => (
+                {inactive.map((restaurant) => (
                   <li
                     key={restaurant.id}
                     className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-5"
@@ -162,19 +193,25 @@ export function AdminOverviewPage() {
                       <EntityCell
                         icon={<IconStorefront size={18} />}
                         title={restaurant.name}
-                        subtitle={`${restaurant.category} · ${restaurant.zone} · desde ${formatJoinedAt(restaurant.joinedAt)}`}
+                        subtitle={[
+                          restaurant.contactEmail,
+                          restaurant.zone,
+                          `desde ${formatJoinedAt(restaurant.joinedAt)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       />
                     </div>
                     <button
                       type="button"
                       className={`${dashboardButton.primary} max-sm:w-full`}
-                      onClick={() => {
-                        setStatus(restaurant.id, "active");
-                        toast.success(`${restaurant.name} aprobado y dado de alta`);
-                      }}
+                      disabled={activatingId !== null}
+                      onClick={() =>
+                        void activate(restaurant.id, restaurant.name)
+                      }
                     >
                       <IconCheck size={18} />
-                      Aprobar
+                      {activatingId === restaurant.id ? "Activando…" : "Activar"}
                     </button>
                   </li>
                 ))}
@@ -187,7 +224,11 @@ export function AdminOverviewPage() {
           title="Activos por zona"
           description="Locales activos en cada barrio."
         >
-          {activeByZone.length === 0 ? (
+          {zonesData.data === null || restaurantsData.data === null ? (
+            <p className="px-4 py-10 text-center text-body-small text-ink-3">
+              {loadingText(zonesData.error ?? restaurantsData.error)}
+            </p>
+          ) : activeByZone.length === 0 ? (
             <p className="px-4 py-10 text-center text-body-small text-ink-3">
               Todavía no hay zonas de cobertura.
             </p>
@@ -219,21 +260,23 @@ export function AdminOverviewPage() {
         <h2 id="platform-heading" className="text-title-3 text-forest">
           Actividad de la plataforma
         </h2>
-        <p className="mt-0.5 text-body-small text-ink-2">Este mes.</p>
+        <p className="mt-0.5 text-body-small text-ink-2">
+          {metricsData.error ?? "Este mes. Las ventas cuentan los pedidos entregados."}
+        </p>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4">
           <StatCard
             label="Ventas totales"
-            value={formatMoney(mockPlatformMetrics.monthlySales)}
+            value={metrics ? formatMoney(metrics.monthlySales) : "—"}
             icon={<IconReceipt />}
           />
           <StatCard
             label="Pedidos"
-            value={formatNumber(mockPlatformMetrics.monthlyOrders)}
+            value={metrics ? formatNumber(metrics.monthlyOrders) : "—"}
             icon={<IconReceipt />}
           />
           <StatCard
             label="CO₂ evitado"
-            value={`${formatNumber(mockPlatformMetrics.co2SavedKg)} kg`}
+            value={metrics ? `${formatKg(metrics.co2SavedKg)} kg` : "—"}
             icon={<IconCo2Down />}
           />
         </div>

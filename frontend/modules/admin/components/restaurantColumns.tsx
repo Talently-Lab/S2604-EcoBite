@@ -1,63 +1,79 @@
+import { badgeLabels } from "@/shared/lib/badges";
 import { formatNumber } from "@/shared/lib/format";
 import { EntityCell, StatusPill, type Column } from "@/shared/ui/dashboard";
 import { IconStorefront } from "@/shared/ui/icons";
-import { formatJoinedAt, restaurantStatusConfig } from "../lib/restaurants";
-import type { CatalogRestaurant } from "@/shared/types/restaurant";
+import {
+  formatJoinedAt,
+  restaurantStatusConfig,
+  statusOf,
+} from "../lib/restaurants";
+import type { AdminRestaurant } from "../types";
 
 export function RestaurantNameCell({
   restaurant,
+  category,
 }: {
-  restaurant: CatalogRestaurant;
+  restaurant: AdminRestaurant;
+  /** Category name, or empty string. */
+  category: string;
 }) {
   return (
     <EntityCell
       icon={<IconStorefront size={18} />}
       title={restaurant.name}
-      subtitle={restaurant.category}
+      subtitle={category || "Sin categoría"}
     />
   );
 }
 
 export function getRestaurantColumns(
-  coverageZones: string[],
-): Column<CatalogRestaurant>[] {
+  categoryName: (restaurant: AdminRestaurant) => string,
+): Column<AdminRestaurant>[] {
   return [
     {
       key: "name",
       header: "Restaurante",
       hideOnMobile: true,
-      cell: (restaurant) => <RestaurantNameCell restaurant={restaurant} />,
+      cell: (restaurant) => (
+        <RestaurantNameCell
+          restaurant={restaurant}
+          category={categoryName(restaurant)}
+        />
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      cell: (restaurant) =>
+        restaurant.contactEmail || <span className="text-ink-3">—</span>,
     },
     {
       key: "zone",
       header: "Zona",
       cell: (restaurant) =>
-        coverageZones.includes(restaurant.zone) ? (
-          restaurant.zone
-        ) : (
-          <span>
-            {restaurant.zone}
-            <span className="block text-footer font-normal text-warn-fg">
-              Fuera de cobertura
-            </span>
-          </span>
-        ),
+        restaurant.zone || <span className="text-ink-3">Sin zona</span>,
     },
     {
-      key: "certification",
-      header: "Sello EcoBite",
+      key: "badges",
+      header: "Insignias",
       cell: (restaurant) =>
-        restaurant.certified ? (
-          <StatusPill tone="teal">Certificado</StatusPill>
+        restaurant.badges.length === 0 ? (
+          <span className="text-ink-3">Sin insignias</span>
         ) : (
-          <StatusPill tone="info">En revisión</StatusPill>
+          <span className="flex flex-wrap gap-1.5">
+            {restaurant.badges.map((badge) => (
+              <StatusPill key={badge} tone="teal">
+                {badgeLabels[badge]}
+              </StatusPill>
+            ))}
+          </span>
         ),
     },
     {
       key: "status",
       header: "Estado",
       cell: (restaurant) => {
-        const { label, tone } = restaurantStatusConfig[restaurant.status];
+        const { label, tone } = restaurantStatusConfig[statusOf(restaurant)];
         return <StatusPill tone={tone}>{label}</StatusPill>;
       },
     },

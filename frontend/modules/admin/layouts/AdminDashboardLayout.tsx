@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { adminDashboardRoutes } from "@/shared/config/routes";
 import {
   DashboardShell,
@@ -9,20 +9,8 @@ import {
 import { RequireSession } from "@/shared/layout/RequireSession";
 import { SharedStoresHydrator } from "@/shared/layout/SharedStoresHydrator";
 import { IconGrid, IconSettings, IconStorefront } from "@/shared/ui/icons";
-import { countByStatus } from "../lib/restaurants";
-import { useCatalogStore } from "@/shared/stores";
-import { useSettingsStore } from "../stores/settingsStore";
 
 export function AdminDashboardLayout({ children }: { children: ReactNode }) {
-  const pendingCount = useCatalogStore(({ restaurants }) =>
-    countByStatus(restaurants, "pending"),
-  );
-
-  // Load the saved data after the first render (see usePersistHydrated).
-  useEffect(() => {
-    void useSettingsStore.persist.rehydrate();
-  }, []);
-
   const navGroups: DashboardNavGroup[] = [
     {
       caption: "General",
@@ -41,7 +29,6 @@ export function AdminDashboardLayout({ children }: { children: ReactNode }) {
           href: adminDashboardRoutes.restaurants,
           label: "Restaurantes",
           icon: <IconStorefront size={18} />,
-          badge: pendingCount,
         },
       ],
     },
