@@ -11,6 +11,14 @@ export const routes = {
   admin: "/admin",
   login: "/login",
   register: "/register",
+  terms: "/terms",
+  privacy: "/privacy",
+} as const;
+
+/** Anchors of the legal pages that other pages link to. */
+export const legalSections = {
+  orders: `${routes.terms}#pedidos`,
+  dataRetention: `${routes.privacy}#conservacion`,
 } as const;
 
 /** `/restaurants/3` */
