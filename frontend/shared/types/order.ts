@@ -36,7 +36,9 @@ export interface Order {
   restaurantName: string;
   customerId: string;
   customerName: string;
-  /** telefono_contacto */
+  /** cliente_email (only in the restaurant's orders). */
+  customerEmail?: string;
+  /** telefono_contacto, or the phone of the customer's account. */
   customerPhone?: string;
   /** direccion_entrega (street, apartment and zone). */
   address: string;

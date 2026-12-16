@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { apiErrorMessage } from "@/shared/lib/api";
 import { formatMoney } from "@/shared/lib/format";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
 import {
-  ConfirmDialog,
   DataTable,
   EntityCell,
   PageHeader,
@@ -19,103 +20,140 @@ import {
 } from "@/shared/ui/dashboard";
 import {
   IconCheck,
+  IconCompostBox,
   IconDash,
   IconDish,
   IconEdit,
-  IconLeaf,
   IconPlus,
-  IconTrash,
+  IconReceipt,
 } from "@/shared/ui/icons";
 import { AvailabilityToggle } from "../components/AvailabilityToggle";
-import { DishFormDialog, dishCategories } from "../components/DishFormDialog";
-import { MOCK_PORTAL_RESTAURANT_ID } from "@/shared/mocks/restaurants";
-import { useDishesStore, type DishValues } from "@/shared/stores";
-import type { Dish, DishCategory } from "@/shared/types/dish";
-import { useMaterials } from "../lib/dashboardStore";
+import { DishFormDialog } from "../components/DishFormDialog";
+import {
+  createDish,
+  getDishOptions,
+  getMyDishes,
+  setDishActive,
+  updateDish,
+} from "../services/restaurantService";
+import type { DishValues, PortalDish } from "../types";
 
-type AvailabilityFilter = "all" | "available" | "soldOut";
-type CategoryFilter = DishCategory | "all";
+type StatusFilter = "all" | "active" | "inactive";
 
-const availabilityOptions: { value: AvailabilityFilter; label: string }[] = [
-  { value: "all", label: "Toda la disponibilidad" },
-  { value: "available", label: "Disponibles" },
-  { value: "soldOut", label: "Agotados" },
+const statusOptions: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "Todos los estados" },
+  { value: "active", label: "Activos" },
+  { value: "inactive", label: "Inactivos" },
 ];
 
-const categoryOptions: { value: CategoryFilter; label: string }[] = [
-  { value: "all", label: "Todas las categorías" },
-  ...dishCategories.map((category) => ({ value: category, label: category })),
-];
-
-/** `undefined` = form closed, `null` = creating, Dish = editing. */
-type FormState = Dish | null | undefined;
+/** `undefined` = form closed, `null` = creating, PortalDish = editing. */
+type FormState = PortalDish | null | undefined;
 
 export function DishesPage() {
-  const allDishes = useDishesStore((state) => state.dishes);
-  const addDish = useDishesStore((state) => state.addDish);
-  const updateDish = useDishesStore((state) => state.updateDish);
-  const setDishAvailability = useDishesStore((state) => state.setAvailability);
-  const removeDish = useDishesStore((state) => state.removeDish);
-  const [materials] = useMaterials();
+  const dishesData = useRemoteData(getMyDishes, "my-dishes");
+  const optionsData = useRemoteData(getDishOptions, "dish-options");
+  const dishes = useMemo(() => dishesData.data ?? [], [dishesData.data]);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<CategoryFilter>("all");
-  const [availability, setAvailability] = useState<AvailabilityFilter>("all");
+  const [category, setCategory] = useState("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [formDish, setFormDish] = useState<FormState>(undefined);
-  const [deleting, setDeleting] = useState<Dish | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Status changes made here, shown until the list loads again.
+  const [toggled, setToggled] = useState<Record<number, boolean>>({});
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
-  const materialName = (id: number | null) =>
-    materials.find((material) => material.id === id)?.name;
-
-  const dishes = useMemo(
+  const rows = useMemo(
     () =>
-      allDishes.filter(
-        (dish) => dish.restaurantId === MOCK_PORTAL_RESTAURANT_ID,
+      dishes.map((dish) =>
+        dish.id in toggled ? { ...dish, active: toggled[dish.id] } : dish,
       ),
-    [allDishes],
+    [dishes, toggled],
+  );
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: "all", label: "Todas las categorías" },
+      ...(optionsData.data?.categories ?? []).map((option) => ({
+        value: String(option.id),
+        label: option.name,
+      })),
+    ],
+    [optionsData.data],
   );
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
-    return dishes.filter(
+    return rows.filter(
       (dish) =>
         dish.name.toLowerCase().includes(search) &&
-        (category === "all" || dish.category === category) &&
-        (availability === "all" ||
-          dish.available === (availability === "available")),
+        (category === "all" || String(dish.categoryId) === category) &&
+        (status === "all" || dish.active === (status === "active")),
     );
-  }, [dishes, query, category, availability]);
+  }, [rows, query, category, status]);
 
-  const availableCount = dishes.filter((dish) => dish.available).length;
-  const withPackaging = dishes.filter(
-    (dish) => dish.materialId !== null,
-  ).length;
+  const activeCount = rows.filter((dish) => dish.active).length;
+  const averagePrice =
+    rows.length > 0
+      ? rows.reduce((sum, dish) => sum + dish.price, 0) / rows.length
+      : 0;
 
-  function saveDish(values: DishValues) {
-    if (formDish) {
-      updateDish(formDish.id, values);
-      toast.success("Platillo actualizado");
-    } else {
-      addDish(MOCK_PORTAL_RESTAURANT_ID, values);
-      toast.success("Platillo agregado al menú");
+  function openForm(dish: PortalDish | null) {
+    if (dishesData.error) {
+      toast.error(dishesData.error);
+      return;
     }
-    setFormDish(undefined);
+    if (!optionsData.data) {
+      toast.error(
+        optionsData.error ?? "Esperá a que carguen las categorías y envases",
+      );
+      return;
+    }
+    if (dish && !dish.active) {
+      toast.info("Activá el platillo para poder editarlo");
+      return;
+    }
+    setFormDish(dish);
   }
 
-  function toggleAvailability(dish: Dish, available: boolean) {
-    setDishAvailability(dish.id, available);
-    toast.success(
-      `${dish.name}: ${available ? "disponible" : "marcado como agotado"}`,
-    );
+  async function saveDish(values: DishValues) {
+    setSaving(true);
+    try {
+      if (formDish) {
+        await updateDish(formDish.id, values);
+        toast.success("Platillo actualizado");
+      } else {
+        await createDish(values);
+        toast.success("Platillo agregado al menú");
+      }
+      setFormDish(undefined);
+      setToggled({});
+      dishesData.reload();
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function confirmDelete() {
-    if (!deleting) return;
-    removeDish(deleting.id);
-    toast.success(`${deleting.name} eliminado del menú`);
-    setDeleting(null);
+  async function toggleActive(dish: PortalDish, active: boolean) {
+    if (togglingId !== null) return;
+    setTogglingId(dish.id);
+    try {
+      await setDishActive(dish.id, active);
+      setToggled((current) => ({ ...current, [dish.id]: active }));
+      toast.success(
+        active
+          ? `${dish.name} vuelve a estar en tu menú`
+          : `${dish.name} ya no se muestra en tu menú`,
+      );
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setTogglingId(null);
+    }
   }
 
-  const columns: Column<Dish>[] = [
+  const columns: Column<PortalDish>[] = [
     {
       key: "name",
       header: "Platillo",
@@ -136,31 +174,24 @@ export function DishesPage() {
       ),
     },
     {
-      key: "points",
-      header: "Eco-puntos",
+      key: "packaging",
+      header: "Envase",
       cell: (dish) => (
         <span className="inline-flex items-center gap-1 text-eco-fg">
-          <IconLeaf size={16} />
-          {dish.ecoPoints} pts
+          <IconCompostBox size={16} />
+          {dish.packagingType}
         </span>
       ),
     },
     {
-      key: "material",
-      header: "Empaque",
-      cell: (dish) =>
-        materialName(dish.materialId) ?? (
-          <span className="text-ink-3">Sin empaque</span>
-        ),
-    },
-    {
-      key: "available",
-      header: "Disponibilidad",
+      key: "active",
+      header: "Estado",
       cell: (dish) => (
         <AvailabilityToggle
-          checked={dish.available}
-          label={`Disponibilidad de ${dish.name}`}
-          onChange={(value) => toggleAvailability(dish, value)}
+          checked={dish.active}
+          label={`${dish.name} activo en el menú`}
+          disabled={togglingId === dish.id}
+          onChange={(value) => void toggleActive(dish, value)}
         />
       ),
     },
@@ -171,12 +202,12 @@ export function DishesPage() {
       <PageHeader
         eyebrow="Gestión del catálogo"
         title="Platillos"
-        description="Controlá tu menú, precios y disponibilidad."
+        description="Controlá tu menú y tus precios. Los platillos inactivos no se muestran a los clientes."
         action={
           <button
             type="button"
             className={dashboardButton.primary}
-            onClick={() => setFormDish(null)}
+            onClick={() => openForm(null)}
           >
             <IconPlus size={18} />
             Agregar platillo
@@ -186,25 +217,21 @@ export function DishesPage() {
 
       <StatGrid>
         <StatCard
-          label="Platillos en el menú"
-          value={dishes.length}
+          label="Platillos cargados"
+          value={rows.length}
           icon={<IconDish />}
         />
+        <StatCard label="Activos" value={activeCount} icon={<IconCheck />} />
         <StatCard
-          label="Disponibles"
-          value={availableCount}
-          icon={<IconCheck />}
-        />
-        <StatCard
-          label="Agotados"
-          value={dishes.length - availableCount}
+          label="Inactivos"
+          value={rows.length - activeCount}
+          hint="No se muestran en el menú"
           icon={<IconDash />}
-          emphasis={dishes.length - availableCount > 0 ? "warning" : "default"}
         />
         <StatCard
-          label="Con empaque eco"
-          value={`${withPackaging}/${dishes.length}`}
-          icon={<IconLeaf />}
+          label="Precio promedio"
+          value={formatMoney(Math.round(averagePrice))}
+          icon={<IconReceipt />}
         />
       </StatGrid>
 
@@ -222,10 +249,10 @@ export function DishesPage() {
           onChange={setCategory}
         />
         <SelectFilter
-          label="Filtrar por disponibilidad"
-          value={availability}
-          options={availabilityOptions}
-          onChange={setAvailability}
+          label="Filtrar por estado"
+          value={status}
+          options={statusOptions}
+          onChange={setStatus}
         />
       </Toolbar>
 
@@ -234,11 +261,14 @@ export function DishesPage() {
         columns={columns}
         getRowId={(dish) => dish.id}
         emptyMessage={
-          dishes.length === 0
-            ? "Todavía no cargaste platillos."
-            : "No encontramos platillos con esos filtros."
+          dishesData.loading
+            ? "Cargando platillos…"
+            : (dishesData.error ??
+              (rows.length === 0
+                ? "Todavía no cargaste platillos."
+                : "No encontramos platillos con esos filtros."))
         }
-        footer={`${filtered.length} de ${dishes.length} platillos`}
+        footer={`${filtered.length} de ${rows.length} platillos`}
         mobileTitle={(dish) => (
           <EntityCell
             icon={<IconDish size={18} />}
@@ -247,43 +277,26 @@ export function DishesPage() {
           />
         )}
         actions={(dish) => (
-          <>
-            <RowActionButton
-              icon={<IconEdit size={18} />}
-              label={`Editar ${dish.name}`}
-              title="Editar"
-              onClick={() => setFormDish(dish)}
-            />
-            <RowActionButton
-              icon={<IconTrash size={18} />}
-              label={`Eliminar ${dish.name}`}
-              title="Eliminar"
-              tone="danger"
-              onClick={() => setDeleting(dish)}
-            />
-          </>
+          <RowActionButton
+            icon={<IconEdit size={18} />}
+            label={`Editar ${dish.name}`}
+            title={dish.active ? "Editar" : "Activalo para editarlo"}
+            onClick={() => openForm(dish)}
+          />
         )}
       />
 
-      {formDish !== undefined && (
+      {formDish !== undefined && optionsData.data && (
         <DishFormDialog
           key={formDish?.id ?? "new"}
           open
           dish={formDish}
-          materials={materials}
+          options={optionsData.data}
+          saving={saving}
           onClose={() => setFormDish(undefined)}
-          onSave={saveDish}
+          onSave={(values) => void saveDish(values)}
         />
       )}
-
-      <ConfirmDialog
-        open={deleting !== null}
-        title={`¿Eliminar "${deleting?.name ?? ""}"?`}
-        description="El platillo dejará de aparecer en tu menú. Esta acción no se puede deshacer."
-        confirmText="Sí, eliminar"
-        onConfirm={confirmDelete}
-        onCancel={() => setDeleting(null)}
-      />
     </div>
   );
 }

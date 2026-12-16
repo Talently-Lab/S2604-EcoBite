@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/lib/api";
+import { inactiveRestaurantError } from "@/shared/lib/restaurantAccount";
 import type {
   Order,
   OrderStatus,
@@ -21,6 +22,9 @@ interface OrderApiResponse {
   restaurante_nombre?: string;
   usuario_id?: number;
   cliente_nombre?: string;
+  cliente_email?: string | null;
+  /** Phone saved in the customer's account. */
+  cliente_telefono?: string | null;
   direccion_entrega: string;
   zona_id: number | null;
   telefono_contacto: string | null;
@@ -64,7 +68,8 @@ function toOrder(data: OrderApiResponse, customer?: Customer): Order {
     restaurantName: data.restaurante_nombre ?? "",
     customerId: customer?.id ?? String(data.usuario_id ?? ""),
     customerName: customer?.name ?? data.cliente_nombre ?? "",
-    customerPhone: data.telefono_contacto ?? undefined,
+    customerEmail: data.cliente_email ?? undefined,
+    customerPhone: data.telefono_contacto ?? data.cliente_telefono ?? undefined,
     address: data.direccion_entrega,
     zoneId: data.zona_id,
     createdAt: data.fecha_pedido,
@@ -103,6 +108,7 @@ export async function cancelMyOrder(id: string): Promise<void> {
 export async function getRestaurantOrders(): Promise<Order[]> {
   const data = await apiFetch<{ pedidos: OrderApiResponse[] }>(
     "/orders/restaurant/me",
+    { notFoundError: inactiveRestaurantError },
   );
   return data.pedidos.map((order) => toOrder(order));
 }

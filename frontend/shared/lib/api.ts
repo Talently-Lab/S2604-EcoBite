@@ -15,6 +15,8 @@ type ApiRequest = Omit<RequestInit, "body"> & {
   body?: unknown;
   /** Message of the `ApiError` when the backend doesn't send one. */
   fallbackError?: string;
+  /** Message of the `ApiError` on a 404, instead of the backend's. */
+  notFoundError?: string;
 };
 
 /**
@@ -25,7 +27,13 @@ type ApiRequest = Omit<RequestInit, "body"> & {
  */
 export async function apiFetch<T>(
   path: string,
-  { body, fallbackError = "Error del servidor", headers, ...init }: ApiRequest = {},
+  {
+    body,
+    fallbackError = "Error del servidor",
+    notFoundError,
+    headers,
+    ...init
+  }: ApiRequest = {},
 ): Promise<T> {
   if (!API_URL) throw new Error("Missing API URL (NEXT_PUBLIC_API_URL)");
 
@@ -42,7 +50,11 @@ export async function apiFetch<T>(
 
   const json = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(response.status, json?.message ?? fallbackError);
+    const message =
+      response.status === 404 && notFoundError
+        ? notFoundError
+        : (json?.message ?? fallbackError);
+    throw new ApiError(response.status, message);
   }
   return json as T;
 }
