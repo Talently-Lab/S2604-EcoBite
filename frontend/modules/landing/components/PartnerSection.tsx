@@ -7,8 +7,8 @@ import { SectionHeading } from "./SectionHeading";
 
 const benefits = [
   "Llegá a consumidores que eligen con conciencia",
-  "Obtené el sello de certificación EcoBite",
-  "0% de comisión los primeros 3 meses",
+  "Sumá insignias de sustentabilidad a tu perfil",
+  "Gestioná tu menú, horarios y pedidos desde un solo portal",
 ];
 
 export function PartnerSection() {
