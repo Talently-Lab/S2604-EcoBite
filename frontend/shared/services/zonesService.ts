@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from "@/shared/lib/api";
+import { apiFetch } from "@/shared/lib/api";
 import { useRemoteData, type RemoteData } from "@/shared/lib/useRemoteData";
 import type { Zone } from "@/shared/types/zone";
 
@@ -7,35 +7,22 @@ interface ZoneApiResponse {
   nombre: string;
 }
 
-/**
- * TODO(back): remove once `GET /zones` exists (pending-back 3.6). Same ids
- * and names as `zonas_cobertura`, so `POST /orders` accepts them.
- */
-const FALLBACK_ZONES: Zone[] = [
-  { id: 1, name: "Palermo" },
-  { id: 2, name: "Recoleta" },
-  { id: 3, name: "Belgrano" },
-];
-
 let pending: Promise<Zone[]> | null = null;
 
-/**
- * Delivery zones, loaded once per page load.
- *
- * `GET /zones` doesn't exist yet: only `GET /admin/zones`, which needs the
- * admin role. Until the backend adds it, a 404 falls back to the fixed zones
- * so the checkout isn't blocked.
- */
+/** Delivery zones (`GET /users/zones`, public), loaded once per page load. */
 export function getZones(): Promise<Zone[]> {
-  pending ??= apiFetch<ZoneApiResponse[]>("/zones")
+  pending ??= apiFetch<ZoneApiResponse[]>("/users/zones")
     .then((zones) => zones.map(({ id, nombre }) => ({ id, name: nombre })))
     .catch((error) => {
-      if (error instanceof ApiError && error.status === 404)
-        return FALLBACK_ZONES;
       pending = null;
       throw error;
     });
   return pending;
+}
+
+/** Forgets the loaded zones, so the next read sees the admin's changes. */
+export function forgetZones() {
+  pending = null;
 }
 
 export function useZones(): RemoteData<Zone[]> {
