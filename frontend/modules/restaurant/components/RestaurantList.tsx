@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { buttonStyles } from "@/shared/ui/buttonStyles";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { Pagination, scrollToListTop } from "@/shared/ui/Pagination";
 import type { Restaurant } from "@/shared/types/restaurant";
 import { RestaurantCard } from "./RestaurantCard";
@@ -18,6 +19,7 @@ type RestaurantListProps = {
   error: string | null;
   hasFilters: boolean;
   onClearFilters: () => void;
+  onRetry: () => void;
 };
 
 export function RestaurantList({
@@ -26,6 +28,7 @@ export function RestaurantList({
   error,
   hasFilters,
   onClearFilters,
+  onRetry,
 }: RestaurantListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLUListElement>(null);
@@ -60,14 +63,7 @@ export function RestaurantList({
   }
 
   if (error) {
-    return (
-      <p
-        role="alert"
-        className="rounded-lg border border-line-soft bg-surface px-4 py-12 text-center text-body text-ink-2"
-      >
-        {error}
-      </p>
-    );
+    return <ErrorState message={error} onRetry={onRetry} />;
   }
 
   if (sortedRestaurants.length === 0) {

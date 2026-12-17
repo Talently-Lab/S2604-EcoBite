@@ -1,5 +1,7 @@
 "use client";
 
+import { chipStyles } from "@/shared/ui/chipStyles";
+import { IconCheck } from "@/shared/ui/icons";
 import { sealOptions, toggleFilter, type Option } from "../lib/filters";
 
 type FilterPanelProps = {
@@ -11,9 +13,6 @@ type FilterPanelProps = {
   /** Hidden below `lg` unless the mobile toggle opened it. */
   isOpenOnMobile: boolean;
 };
-
-const chip =
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-line-soft bg-surface px-3.5 py-1.5 text-body-small font-semibold text-ink-2 transition-colors select-none hover:border-forest-2 hover:text-forest has-checked:border-forest-2 has-checked:bg-mint-pale has-checked:text-forest has-focus-visible:shadow-focus";
 
 function ChipGroup({
   legend,
@@ -35,7 +34,7 @@ function ChipGroup({
       <legend className="mb-2.5 text-label text-ink">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
-          <label key={option.value} className={chip}>
+          <label key={option.value} className={chipStyles.input}>
             <input
               type={type}
               name={name}
@@ -44,6 +43,7 @@ function ChipGroup({
               onChange={(event) => onChange(option.value, event.target.checked)}
               className="sr-only"
             />
+            <IconCheck size={15} strokeWidth={2.4} className="hidden group-has-checked:block" />
             {option.label}
           </label>
         ))}

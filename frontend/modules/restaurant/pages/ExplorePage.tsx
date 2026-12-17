@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { formatList } from "@/shared/lib/format";
 import { useZones } from "@/shared/services/zonesService";
 import { IconSettings } from "@/shared/ui/icons";
+import { compactSelectClasses } from "@/shared/ui/selectStyles";
+import { BrandDot, Eyebrow, Scribble } from "@/shared/ui/typography";
 import { FilterPanel } from "../components/FilterPanel";
 import { RestaurantList } from "../components/RestaurantList";
 import {
@@ -21,7 +23,7 @@ export function ExplorePage() {
   const [sortBy, setSortBy] = useState<SortOption>("name");
   const [filters, setFilters] = useState<string[]>([]);
   const [areFiltersOpen, setAreFiltersOpen] = useState(false);
-  const { restaurants, loading, error } = useExploreRestaurants();
+  const { restaurants, loading, error, reload } = useExploreRestaurants();
   const zones = useZones();
   const zoneNames = (zones.data ?? []).map((zone) => zone.name);
 
@@ -39,13 +41,13 @@ export function ExplorePage() {
   return (
     <div className="mx-auto w-full max-w-295 px-6 py-10">
       <header>
-        <p className="text-footer tracking-[0.08em] text-eco-700 uppercase">
+        <Eyebrow>
           Explorar
           {zoneNames.length > 0 && ` · ${formatList(zoneNames)}`}
-        </p>
-        <h1 className="mt-2 font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] font-bold tracking-tight text-balance text-forest">
-          Restaurantes eco-friendly{" "}
-          <span className="text-terracotta">cerca tuyo.</span>
+        </Eyebrow>
+        <h1 className="mt-3 font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.15] font-bold tracking-tight text-balance text-forest">
+          Restaurantes eco-friendly <Scribble>cerca tuyo</Scribble>
+          <BrandDot />
         </h1>
         <p className="mt-3 max-w-150 text-body text-ink-2">
           Locales con envases compostables y entregas de bajas emisiones. Elegí
@@ -58,7 +60,7 @@ export function ExplorePage() {
           <p aria-live="polite" className="text-body-small text-ink-2">
             {loading ? (
               "Buscando locales…"
-            ) : (
+            ) : error ? null : (
               <>
                 <strong className="font-semibold text-ink">{count}</strong>{" "}
                 {count === 1 ? "local" : "locales"}
@@ -83,14 +85,14 @@ export function ExplorePage() {
                 </span>
               )}
             </button>
-            <label className="flex items-center gap-2 text-body-small text-ink-2">
+            <label className="flex items-center gap-2.5 text-body-small font-semibold text-ink-2">
               <span className="max-sm:sr-only">Ordenar por</span>
               <select
                 value={sortBy}
                 onChange={(event) =>
                   setSortBy(event.target.value as SortOption)
                 }
-                className="h-10 rounded-md border border-line-soft bg-surface px-3 text-body-small text-ink focus:border-eco-700 focus:shadow-focus-input focus:outline-none"
+                className={compactSelectClasses}
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -117,6 +119,7 @@ export function ExplorePage() {
             restaurants={visibleRestaurants}
             loading={loading}
             error={error}
+            onRetry={reload}
             hasFilters={activeFilters > 0}
             onClearFilters={() => setFilters([])}
           />

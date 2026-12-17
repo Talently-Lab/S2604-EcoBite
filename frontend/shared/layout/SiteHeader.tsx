@@ -25,6 +25,9 @@ const isRestaurantsPath = (pathname: string) =>
   pathname === routes.explore || pathname.startsWith(`${routes.restaurants}/`);
 
 const accountActiveDesktop = `${buttonBase} bg-forest/10 text-forest`;
+
+/** Compact sizing for the desktop header buttons, overriding the base padding and type. */
+const navCompact = "gap-1.5! rounded-[11px]! px-3.5! py-2! text-body-small! font-semibold!";
 const accountActiveMobile = `${buttonBase} bg-terracotta-700 text-white active:bg-terracotta-800`;
 
 const isAccountPath = (pathname: string) =>
@@ -62,9 +65,9 @@ export function SiteHeader() {
           openCart();
         }}
         aria-label={`Abrir carrito (${cartCount} ${cartCount === 1 ? "producto" : "productos"})`}
-        className="relative inline-flex items-center gap-2 rounded-[13px] border-[1.5px] border-forest/25 px-3.5 py-2 text-body-small font-semibold text-forest transition-colors hover:border-forest hover:bg-forest/5 active:bg-forest/10 focus-visible:shadow-focus focus-visible:outline-none"
+        className="relative inline-flex items-center gap-2 rounded-[11px] border-[1.5px] border-forest/25 px-3 py-1.5 text-body-small font-semibold text-forest transition-colors hover:border-forest hover:bg-forest/5 active:bg-forest/10 focus-visible:shadow-focus focus-visible:outline-none"
       >
-        <IconCompostBox size={20} />
+        <IconCompostBox size={18} />
         <span className="max-sm:sr-only">Mi pedido</span>
         <span
           aria-hidden="true"
@@ -82,26 +85,26 @@ export function SiteHeader() {
       <Link
         href={accountHref}
         aria-current={onAccount ? "page" : undefined}
-        className={`${onAccount ? accountActiveDesktop : buttonStyles.quiet} py-2.5!`}
+        className={`${onAccount ? accountActiveDesktop : buttonStyles.quiet} ${navCompact}`}
       >
-        <IconUser size={18} /> {accountLabel}
+        <IconUser size={16} /> {accountLabel}
       </Link>
       <button
         type="button"
         onClick={handleLogout}
-        className={`${buttonStyles.quiet} py-2.5!`}
+        className={`${buttonStyles.quiet} ${navCompact}`}
       >
-        <IconLogout size={18} /> Salir
+        <IconLogout size={16} /> Salir
       </button>
     </>
   ) : (
     <>
-      <Link href={routes.login} className={`${buttonStyles.quiet} py-2.5!`}>
+      <Link href={routes.login} className={`${buttonStyles.quiet} ${navCompact}`}>
         Iniciar sesión
       </Link>
       <Link
         href={routes.register}
-        className={`${buttonStyles.primary} py-2.5!`}
+        className={`${buttonStyles.primary} ${navCompact}`}
       >
         Registrarme
       </Link>

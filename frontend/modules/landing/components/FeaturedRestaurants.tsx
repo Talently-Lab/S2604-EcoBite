@@ -3,12 +3,16 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { chipStyles } from "@/shared/ui/chipStyles";
 import {
   IconArrowRight,
   IconCargoBike,
+  IconCheck,
   IconClock,
+  IconCompostBox,
   IconLeaf,
 } from "@/shared/ui/icons";
+import { Co2PhotoBadge, restaurantCardInteractive } from "@/shared/ui/restaurantCardParts";
 import { landingSections, routes } from "@/shared/config/routes";
 import {
   featuredRestaurants,
@@ -17,6 +21,13 @@ import {
   type RestaurantTag,
 } from "../data/content";
 import { SectionHeading } from "./SectionHeading";
+import { BrandDot, Scribble } from "@/shared/ui/typography";
+
+const filterIcons: Record<RestaurantTag, typeof IconLeaf> = {
+  "plant-based": IconLeaf,
+  compostable: IconCompostBox,
+  bike: IconCargoBike,
+};
 
 export function FeaturedRestaurants() {
   const [filter, setFilter] = useState<RestaurantTag | "all">("all");
@@ -34,8 +45,13 @@ export function FeaturedRestaurants() {
       <div className="flex flex-wrap items-end justify-between gap-5">
         <SectionHeading
           id="restaurantes-title"
-          title="Tu próximo favorito"
-          highlight="está más cerca."
+          eyebrow="Restaurantes destacados"
+          title={
+            <>
+              Tu próximo <Scribble>favorito</Scribble> está más cerca
+              <BrandDot />
+            </>
+          }
         />
         <Link
           href={routes.explore}
@@ -50,23 +66,22 @@ export function FeaturedRestaurants() {
         aria-label="Filtrar restaurantes"
         className="mt-8 flex flex-wrap items-center gap-2"
       >
-        <span className="mr-1 text-body-small font-semibold text-ink-3">
-          Descubrí por:
-        </span>
         {restaurantFilters.map((option) => {
           const active = option.value === filter;
+          const Icon = option.value === "all" ? null : filterIcons[option.value];
           return (
             <button
               key={option.value}
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(option.value)}
-              className={`rounded-pill border px-4 py-2 text-body-small font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
-                active
-                  ? "border-forest-2 bg-mint-pale text-forest"
-                  : "border-line-soft bg-white text-ink-2 hover:border-forest-2 hover:text-forest"
-              }`}
+              className={active ? chipStyles.active : chipStyles.idle}
             >
+              {active ? (
+                <IconCheck size={15} strokeWidth={2.4} />
+              ) : (
+                Icon && <Icon size={16} className="text-forest-2" />
+              )}
               {option.label}
             </button>
           );
@@ -94,23 +109,31 @@ function RestaurantCard({ restaurant }: { restaurant: FeaturedRestaurant }) {
   const menuHref = routes.explore;
 
   return (
-    <article className="group h-full overflow-hidden rounded-[18px] border border-line-soft/60 bg-white shadow-[0_6px_20px_rgba(35,58,41,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(35,58,41,0.11)]">
-      <div className="relative h-52 overflow-hidden bg-sage">
+    <Link
+      href={menuHref}
+      aria-label={`${restaurant.name}: ver locales`}
+      className={`${restaurantCardInteractive} focus-visible:shadow-focus focus-visible:outline-none`}
+    >
+      <div className="relative aspect-4/3 overflow-hidden bg-sage">
         <Image
           src={restaurant.image}
           alt={restaurant.imageAlt}
           fill
           sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-500 group-hover:scale-105"
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold tracking-wide text-forest-2 uppercase shadow-sm">
-          <IconLeaf size={14} /> Certificado EcoBite
-        </span>
+        <Co2PhotoBadge>−{restaurant.co2SavedGrams} g CO₂ por pedido</Co2PhotoBadge>
       </div>
 
       <div className="p-5">
-        <h3 className="text-title-3 text-forest">{restaurant.name}</h3>
-        <p className="text-body-small text-ink-3">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-title-3 font-bold tracking-[-0.01em] text-forest">{restaurant.name}</h3>
+          <IconArrowRight
+            size={20}
+            className="mt-1 shrink-0 text-terracotta transition-transform duration-200 group-hover:translate-x-0.5"
+          />
+        </div>
+        <p className="mt-0.5 text-body-small text-ink-3">
           {restaurant.cuisine} · {restaurant.neighborhood}
         </p>
 
@@ -122,20 +145,7 @@ function RestaurantCard({ restaurant }: { restaurant: FeaturedRestaurant }) {
             <IconCargoBike size={16} /> {restaurant.delivery}
           </span>
         </div>
-
-        <div className="mt-5 flex items-center justify-between border-t border-line-soft/60 pt-4">
-          <span className="rounded-md bg-mint-pale px-2.5 py-1.5 text-label text-forest-2">
-            −{restaurant.co2SavedGrams} g CO₂ / pedido
-          </span>
-          <Link
-            href={menuHref}
-            className="inline-flex items-center gap-1 text-label text-terracotta hover:text-terracotta-700"
-            aria-label={`Ver menú de ${restaurant.name}`}
-          >
-            Ver menú <IconArrowRight size={16} />
-          </Link>
-        </div>
       </div>
-    </article>
+    </Link>
   );
 }

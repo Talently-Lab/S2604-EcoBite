@@ -34,6 +34,7 @@ import {
   useCustomerOrders,
   type ReorderPlan,
 } from "../services/accountService";
+import { ErrorState } from "@/shared/ui/ErrorState";
 
 export function AccountPage() {
   return (
@@ -153,12 +154,7 @@ function Account({ user }: { user: SessionUser }) {
           className="h-40 animate-pulse rounded-lg bg-eco-100/60"
         />
       ) : error ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-line-soft bg-surface px-4 py-10 text-center text-body-small text-ink-2"
-        >
-          {error}
-        </p>
+        <ErrorState message={error} onRetry={reload} />
       ) : groups.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line-soft px-4 py-12 text-center">
           <p className="text-body text-ink-2">Todavía no tenés pedidos.</p>
