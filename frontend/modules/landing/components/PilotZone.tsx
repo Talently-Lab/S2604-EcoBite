@@ -3,6 +3,7 @@ import { IconArrowRight, IconPin } from "@/shared/ui/icons";
 import { landingSections, routes } from "@/shared/config/routes";
 import { neighborhoodColors, pilotNeighborhoods } from "../data/content";
 import { SectionHeading } from "./SectionHeading";
+import { BrandDot, Scribble } from "@/shared/ui/typography";
 
 export function PilotZone() {
   return (
@@ -13,12 +14,20 @@ export function PilotZone() {
     >
       <div className="grid items-center gap-10 rounded-[26px] bg-sage p-6 sm:p-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 lg:p-14">
         <div>
-          <p className="inline-flex items-center gap-2 text-label text-forest-2">
-            <IconPin size={18} /> Buenos Aires, Argentina
-          </p>
-          <div className="mt-3">
-            <SectionHeading id="zona-piloto-title" title="Empezamos por" highlight="tres barrios." />
-          </div>
+          <SectionHeading
+            id="zona-piloto-title"
+            eyebrow={
+              <>
+                <IconPin size={16} /> Buenos Aires, Argentina
+              </>
+            }
+            title={
+              <>
+                Empezamos por <Scribble>tres barrios</Scribble>
+                <BrandDot />
+              </>
+            }
+          />
           <p className="mt-5 max-w-110 text-body text-ink-2">
             El piloto de EcoBite funciona en Belgrano, Palermo y Recoleta: distancias cortas que
             se pueden recorrer en bici y una red de locales que ya trabajan con envases compostables.

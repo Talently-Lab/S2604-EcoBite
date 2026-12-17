@@ -4,6 +4,7 @@ import { buttonStyles } from "@/shared/ui/buttonStyles";
 import { IconArrowRight, IconCheck } from "@/shared/ui/icons";
 import { landingSections, routes } from "@/shared/config/routes";
 import { SectionHeading } from "./SectionHeading";
+import { BrandDot, Scribble } from "@/shared/ui/typography";
 
 const benefits = [
   "Llegá a consumidores que eligen con conciencia",
@@ -33,15 +34,17 @@ export function PartnerSection() {
         </div>
 
         <div className="p-8 sm:p-12 lg:p-14">
-          <p className="text-label tracking-wider text-mint uppercase">Para restaurantes</p>
-          <div className="mt-3">
-            <SectionHeading
-              id="partners-title"
-              tone="light"
-              title="¿Tenés un restaurante?"
-              highlight="Crecé sin perder tu identidad."
-            />
-          </div>
+          <SectionHeading
+            id="partners-title"
+            tone="light"
+            eyebrow="Para restaurantes"
+            title={
+              <>
+                ¿Tenés un restaurante? Crecé sin perder tu <Scribble>identidad</Scribble>
+                <BrandDot />
+              </>
+            }
+          />
           <p className="mt-5 max-w-115 text-body text-mint-pale/85">
             Sumate a la red de locales que ya entregan en envases compostables y con repartos de
             bajas emisiones. Te acompañamos en la transición.

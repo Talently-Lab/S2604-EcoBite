@@ -65,10 +65,10 @@ export const featuredRestaurants: FeaturedRestaurant[] = [
 ];
 
 export const trustStats = [
-  { value: "+150", label: "Locales adheridos", detail: "Pedí como siempre, eligiendo mejor.", icon: "store" },
-  { value: "100%", label: "Envases compostables", detail: "Chau plásticos de un solo uso.", icon: "compost" },
-  { value: "0 g", label: "CO₂ por envío", detail: "Bici y movilidad eléctrica.", icon: "bike" },
-  { value: "1.240 kg", label: "CO₂ evitado este mes", detail: "Impacto medible, pedido a pedido.", icon: "co2" },
+  { value: "+150", text: "locales adheridos en la zona piloto" },
+  { value: "100%", text: "de los envases son compostables" },
+  { value: "0 g", text: "de CO₂ por envío, en bici o eléctrico" },
+  { value: "1.240 kg", text: "de CO₂ evitados este mes" },
 ] as const;
 
 export const communityImpact = [

@@ -38,7 +38,9 @@ export function AccountTabs<T extends string>({ label, tabs, active, onChange }:
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line-soft">
+      {/* The baseline is an inset shadow, not a border: the active tab's underline covers it
+          without overflowing (a -1px margin made this scroll container show a scrollbar). */}
+      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-line-soft)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab, index) => {
           const selected = tab.id === active;
           return (
@@ -55,7 +57,7 @@ export function AccountTabs<T extends string>({ label, tabs, active, onChange }:
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`-mb-px inline-flex shrink-0 items-center gap-2 rounded-t-md border-b-2 px-4 py-3 text-button transition-colors focus-visible:shadow-focus focus-visible:outline-none ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-t-md border-b-2 px-4 py-3 text-button transition-colors focus-visible:shadow-focus focus-visible:outline-none ${
                 selected
                   ? "border-terracotta text-forest"
                   : "border-transparent text-ink-3 hover:bg-forest/5 hover:text-forest active:bg-forest/10"

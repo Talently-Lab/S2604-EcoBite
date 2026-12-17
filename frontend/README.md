@@ -12,7 +12,7 @@
 | [Zustand](https://zustand.docs.pmnd.rs)      | 5       | Estado compartido (stores por módulo, carrito persistido)         |
 | [Sonner](https://sonner.emilkowal.ski)       | 2       | Avisos (toasts) de toda la app                                   |
 | [ESLint](https://eslint.org)                 | 9       | Linter (`eslint-config-next`)                                    |
-| `next/font`                                  | —       | Tipografías Bricolage Grotesque y DM Sans                        |
+| `next/font`                                  | —       | Tipografías Plus Jakarta Sans y DM Sans                          |
 
 ## Arquitectura
 

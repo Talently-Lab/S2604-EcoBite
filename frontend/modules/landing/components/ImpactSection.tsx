@@ -5,6 +5,7 @@ import { landingSections } from "@/shared/config/routes";
 import { communityImpact } from "../data/content";
 import { ImpactEstimator } from "./ImpactEstimator";
 import { SectionHeading } from "./SectionHeading";
+import { BrandDot, Scribble } from "@/shared/ui/typography";
 
 export function ImpactSection() {
   return (
@@ -22,8 +23,13 @@ export function ImpactSection() {
           <SectionHeading
             id="impacto-title"
             tone="light"
-            title="Pedir acá"
-            highlight="multiplica el impacto."
+            eyebrow="Nuestro impacto"
+            title={
+              <>
+                Pedir acá <Scribble>multiplica</Scribble> el impacto
+                <BrandDot />
+              </>
+            }
           />
           <p className="mt-5 max-w-105 text-body text-mint-pale/80">
             Cada pedido con envase compostable y entrega de bajas emisiones suma a un cambio

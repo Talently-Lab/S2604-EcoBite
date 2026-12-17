@@ -2,7 +2,7 @@
 
 /* Fonts: inline block because they reference next/font variables */
 @theme inline {
-  --font-display: var(--font-bricolage), "DM Sans", sans-serif;
+  --font-display: var(--font-plus-jakarta), "DM Sans", sans-serif;
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -130,6 +130,14 @@
   }
 }
 
+@layer components {
+  /* Final period of headlines (see BrandDot in shared/ui/typography.tsx). */
+  .brand-dot {
+    margin-left: -0.04em;
+    color: var(--brand-dot, var(--color-terracotta));
+  }
+}
+
 @layer base {
   html {
     background: var(--color-canvas);
@@ -137,6 +145,11 @@
     scroll-padding-top: 88px; /* sticky header height */
     /* Reserve the scrollbar space so content doesn't shift sideways when it appears. */
     scrollbar-gutter: stable;
+  }
+
+  /* Auth pages fit the viewport and don't scroll: the reserved gutter would show as a blank strip. */
+  html:has([data-layout="auth"]) {
+    scrollbar-gutter: auto;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -160,4 +173,16 @@
   ::placeholder {
     color: var(--color-placeholder);
   }
+}
+/*
+ * Native selects keep the system picker (accessible, native on mobile) but get
+ * EcoBite's chevron. Outside the layers on purpose: it must win over px-* utilities.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232D6A4F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem;
 }

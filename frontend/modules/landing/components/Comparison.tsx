@@ -1,6 +1,7 @@
 import { IconCheck, IconDash } from "@/shared/ui/icons";
 import { comparisonRows } from "../data/content";
 import { SectionHeading } from "./SectionHeading";
+import { BrandDot, Scribble } from "@/shared/ui/typography";
 
 export function Comparison() {
   return (
@@ -8,8 +9,13 @@ export function Comparison() {
       <SectionHeading
         id="comparacion-title"
         align="center"
-        title="Delivery de siempre."
-        highlight="Con otra energía."
+        eyebrow="Por qué EcoBite"
+        title={
+          <>
+            Delivery de siempre, con <Scribble>otra energía</Scribble>
+            <BrandDot />
+          </>
+        }
       />
 
       <div className="mx-auto mt-10 max-w-225 overflow-x-auto rounded-[17px] border border-line-soft/70 bg-white shadow-[0_9px_30px_rgba(37,61,42,0.05)]">

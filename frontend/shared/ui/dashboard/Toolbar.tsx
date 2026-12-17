@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { IconSearch } from "../icons";
+import { compactSelectClasses } from "../selectStyles";
 
 export function Toolbar({ children }: { children: ReactNode }) {
   return (
@@ -69,7 +70,7 @@ export function SelectFilter<T extends string>({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
-        className="h-10 w-full rounded-md border border-line-soft bg-surface px-3 text-body-small text-ink focus:border-eco-700 focus:shadow-focus-input focus:outline-none sm:w-52"
+        className={`${compactSelectClasses} w-full sm:w-52`}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

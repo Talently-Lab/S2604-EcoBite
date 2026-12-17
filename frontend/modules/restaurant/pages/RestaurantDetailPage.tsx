@@ -16,6 +16,8 @@ import type { MenuDish } from "@/shared/types/dish";
 import type { Restaurant } from "@/shared/types/restaurant";
 import { buttonStyles } from "@/shared/ui/buttonStyles";
 import { IconClock, IconPin } from "@/shared/ui/icons";
+import { compactSelectClasses } from "@/shared/ui/selectStyles";
+import { BrandDot, Eyebrow, Scribble } from "@/shared/ui/typography";
 import { DishCard } from "../components/DishCard";
 import {
   Co2SavedBadge,
@@ -205,25 +207,24 @@ function RestaurantDetail({
       <section aria-labelledby="menu-title" className="mt-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-footer tracking-[0.08em] text-eco-700 uppercase">
-              Hecho con ingredientes de estación
-            </p>
+            <Eyebrow>Hecho con ingredientes de estación</Eyebrow>
             <h2
               id="menu-title"
-              className="mt-1 font-display text-title-1 text-forest"
+              className="mt-2 font-display text-title-1 text-forest"
             >
-              El menú <span className="text-terracotta">que te hace bien.</span>
+              El menú que te hace <Scribble>bien</Scribble>
+              <BrandDot />
             </h2>
             <p className="mt-1 text-body-small text-ink-2">
               Elegí tus favoritos. Cada plato indica su tipo de envase.
             </p>
           </div>
-          <label className="flex items-center gap-2 text-body-small text-ink-2">
+          <label className="flex items-center gap-2.5 text-body-small font-semibold text-ink-2">
             Ordenar por
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as MenuSort)}
-              className="h-10 rounded-md border border-line-soft bg-surface px-3 text-body-small text-ink focus:border-eco-700 focus:shadow-focus-input focus:outline-none"
+              className={compactSelectClasses}
             >
               {menuSortOptions.map((option) => (
                 <option key={option.value} value={option.value}>

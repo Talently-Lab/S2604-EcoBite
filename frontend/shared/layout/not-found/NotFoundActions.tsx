@@ -23,7 +23,7 @@ export function NotFoundActions() {
   const home = getHomeFor(usePathname() ?? "");
 
   return (
-    <div className="mt-8 flex flex-wrap justify-center gap-3">
+    <div className="relative mt-8 flex flex-wrap justify-center gap-3">
       <Link href={home.href} className={buttonStyles.primary}>
         {home.label}
       </Link>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiErrorMessage } from "@/shared/lib/api";
+import { useRemoteData } from "@/shared/lib/useRemoteData";
 import {
   getMenu,
   getRestaurant,
@@ -12,36 +13,20 @@ export type ExploreData = {
   restaurants: Restaurant[];
   loading: boolean;
   error: string | null;
+  reload: () => void;
 };
+
+const NO_RESTAURANTS: Restaurant[] = [];
 
 /** Active restaurants of the catalog, for `/explore`. */
 export function useExploreRestaurants(): ExploreData {
-  const [data, setData] = useState<ExploreData>({
-    restaurants: [],
-    loading: true,
-    error: null,
-  });
-
-  useEffect(() => {
-    let ignore = false;
-    getRestaurants()
-      .then((restaurants) => {
-        if (!ignore) setData({ restaurants, loading: false, error: null });
-      })
-      .catch(() => {
-        if (!ignore)
-          setData({
-            restaurants: [],
-            loading: false,
-            error: "No pudimos cargar los restaurantes",
-          });
-      });
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  return data;
+  const { data, loading, error, reload } = useRemoteData(getRestaurants, "explore");
+  return {
+    restaurants: data ?? NO_RESTAURANTS,
+    loading,
+    error: error ? "No pudimos cargar los restaurantes." : null,
+    reload,
+  };
 }
 
 export type RestaurantDetailData =
