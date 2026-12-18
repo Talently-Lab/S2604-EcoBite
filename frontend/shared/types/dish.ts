@@ -1,5 +1,5 @@
-/** Packaging of a product (`tipos_envase`). */
-export type PackagingType = "biodegradable" | "compostable" | "reutilizable";
+/** Packaging of a product: name of its `tipos_envase` ("Caja biodegradable"…). */
+export type PackagingType = string;
 
 /** A product of a restaurant's menu, as customers see it. */
 export interface MenuDish {
@@ -12,5 +12,6 @@ export interface MenuDish {
   price: number;
   /** Empty string = no photo. */
   imageUrl: string;
+  /** `null` = no packaging loaded. */
   packagingType: PackagingType | null;
 }

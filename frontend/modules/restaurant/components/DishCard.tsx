@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { formatMoney } from "@/shared/lib/format";
-import { packagingLabels } from "@/shared/lib/packaging";
 import type { MenuDish } from "@/shared/types/dish";
 import { IconCompostBox, IconPlus } from "@/shared/ui/icons";
 
@@ -35,9 +34,7 @@ export function DishCard({
         )}
         <p className="mt-auto inline-flex items-center gap-1.5 pt-1 text-footer text-eco-fg">
           <IconCompostBox size={16} />
-          {dish.packagingType
-            ? packagingLabels[dish.packagingType]
-            : "Sin envase"}
+          {dish.packagingType ?? "Sin envase"}
         </p>
         <div className="mt-2 flex items-center justify-between gap-3 border-t border-line-soft pt-3">
           <strong className="font-display text-title-3 text-ink">

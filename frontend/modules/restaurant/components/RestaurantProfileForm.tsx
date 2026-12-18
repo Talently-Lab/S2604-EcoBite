@@ -9,7 +9,7 @@ import {
   dashboardButton,
   fieldControlClasses,
 } from "@/shared/ui/dashboard";
-import { isHttpUrl } from "../lib/validation";
+import { isHttpUrl, loadsAsImage, notAnImageError } from "../lib/validation";
 import { saveMyProfile } from "../services/restaurantService";
 import { useMyRestaurantStore } from "../stores/myRestaurantStore";
 import type { RestaurantProfile } from "../types";
@@ -68,6 +68,14 @@ export function RestaurantProfileForm({ saved, onSaved }: ProfileFormProps) {
 
     setSaving(true);
     try {
+      if (
+        values.imageUrl &&
+        values.imageUrl !== saved.imageUrl &&
+        !(await loadsAsImage(values.imageUrl))
+      ) {
+        setErrors({ imageUrl: notAnImageError });
+        return;
+      }
       await saveMyProfile(
         { ...values, zoneId: zoneId ? Number(zoneId) : null },
         saved,
@@ -170,7 +178,7 @@ export function RestaurantProfileForm({ saved, onSaved }: ProfileFormProps) {
             label="Imagen (URL)"
             htmlFor={id("imageUrl")}
             error={errors.imageUrl}
-            hint="Opcional. Se muestra en la tarjeta y en el detalle del restaurante."
+            hint="Opcional. Pegá la dirección de la imagen (termina en .jpg, .png…), no la de la página donde está. Se muestra en la tarjeta y en el detalle del restaurante."
           >
             <input
               id={id("imageUrl")}
