@@ -78,8 +78,8 @@ export function Co2SavedBadge({ kg }: { kg: number }) {
   );
 }
 
-/** Badge per `sustainabilityBadge` of a restaurant. */
-export const sustainabilityBadges: Record<SustainabilityBadge, ComponentType> = {
+/** Badge component per sustainability badge of a restaurant. */
+export const badgeComponents: Record<SustainabilityBadge, ComponentType> = {
   biodegradable: BiodegradablePackagingBadge,
   sinEmisiones: ZeroEmissionDeliveryBadge,
   ecoFriendly: EcoFriendlyBadge,

@@ -1,6 +1,6 @@
 import { ApiError, apiFetch } from "@/shared/lib/api";
 import { parseBadges } from "@/shared/lib/badges";
-import type { MenuDish, PackagingType } from "@/shared/types/dish";
+import type { MenuDish } from "@/shared/types/dish";
 import type { Restaurant, WeeklySchedule } from "@/shared/types/restaurant";
 
 /** One day of `horarios`. `dia_semana`: 0 = Monday … 6 = Sunday. */
@@ -36,12 +36,6 @@ interface ProductApiResponse {
   categoria: string | null;
 }
 
-const apiPackagingTypes = new Set<string>([
-  "biodegradable",
-  "compostable",
-  "reutilizable",
-]);
-
 /** `"09:00:00"` → `"09:00"` */
 const toTime = (value: string) => value.slice(0, 5);
 
@@ -67,16 +61,10 @@ function toRestaurant(data: RestaurantApiResponse): Restaurant {
     cuisine: data.categoria ?? "",
     description: data.descripcion ?? "",
     address: data.direccion ?? "",
-    // The card shows one badge: the first one the admin assigned.
-    sustainabilityBadge: parseBadges(data.badge_sustentabilidad)[0] ?? null,
+    sustainabilityBadges: parseBadges(data.badge_sustentabilidad),
     co2SavedKg: Number(data.co2_total_ahorrado) || 0,
     schedule: toSchedule(data.horarios),
   };
-}
-
-function toPackagingType(value: string | null): PackagingType | null {
-  const type = value?.toLowerCase();
-  return type && apiPackagingTypes.has(type) ? (type as PackagingType) : null;
 }
 
 function toMenuDish(data: ProductApiResponse): MenuDish {
@@ -88,7 +76,7 @@ function toMenuDish(data: ProductApiResponse): MenuDish {
     category: data.categoria ?? "",
     price: Number(data.precio),
     imageUrl: data.imagen_url ?? "",
-    packagingType: toPackagingType(data.tipo_envase),
+    packagingType: data.tipo_envase?.trim() || null,
   };
 }
 

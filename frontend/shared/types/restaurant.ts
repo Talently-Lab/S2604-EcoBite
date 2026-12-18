@@ -24,7 +24,8 @@ export interface Restaurant {
   cuisine: string;
   description: string;
   address: string;
-  sustainabilityBadge: SustainabilityBadge | null;
+  /** Badges the admin assigned, in their order. Empty = none. */
+  sustainabilityBadges: SustainabilityBadge[];
   /** CO₂ avoided by all of its delivered orders, in kg. */
   co2SavedKg: number;
   schedule: WeeklySchedule;

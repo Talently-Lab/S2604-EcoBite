@@ -19,9 +19,10 @@ import { IconClock, IconPin } from "@/shared/ui/icons";
 import { compactSelectClasses } from "@/shared/ui/selectStyles";
 import { BrandDot, Eyebrow, Scribble } from "@/shared/ui/typography";
 import { DishCard } from "../components/DishCard";
+import { RestaurantPhoto } from "@/shared/ui/RestaurantPhoto";
 import {
   Co2SavedBadge,
-  sustainabilityBadges,
+  badgeComponents,
 } from "../components/SustainabilityBadges";
 import { useRestaurantDetail } from "../lib/restaurantData";
 
@@ -99,9 +100,7 @@ function RestaurantDetail({
   const now = useNow();
   const isOpen = isScheduleOpen(restaurant.schedule, now);
   const todayHours = hoursOn(restaurant.schedule, now);
-  const Badge = restaurant.sustainabilityBadge
-    ? sustainabilityBadges[restaurant.sustainabilityBadge]
-    : null;
+  const badges = restaurant.sustainabilityBadges;
 
   function addToCart(dish: MenuDish) {
     if (!sessionHydrated || !isOpen) return;
@@ -125,21 +124,14 @@ function RestaurantDetail({
   return (
     <>
       <section className="mt-6 grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-        <div
-          role={restaurant.imageUrl ? "img" : undefined}
-          aria-label={
-            restaurant.imageUrl
-              ? `${restaurant.name}: propuesta gastronómica`
-              : undefined
-          }
-          className="relative h-64 overflow-hidden rounded-[18px] bg-cover bg-center sm:h-80 lg:h-96"
-          style={{
-            backgroundImage: restaurant.imageUrl
-              ? `url('${restaurant.imageUrl}')`
-              : "linear-gradient(135deg, var(--color-eco-100), var(--color-olive-cream))",
-          }}
-        >
-        </div>
+        <RestaurantPhoto
+          key={restaurant.imageUrl}
+          name={restaurant.name}
+          imageUrl={restaurant.imageUrl}
+          alt={`${restaurant.name}: propuesta gastronómica`}
+          initialClassName="text-[96px]"
+          className="h-64 w-full rounded-[18px] sm:h-80 lg:h-96"
+        />
 
         <div>
           <p className="text-footer tracking-[0.08em] text-eco-700 uppercase">
@@ -159,13 +151,16 @@ function RestaurantDetail({
             </p>
           )}
 
-          {(Badge || restaurant.co2SavedKg > 0) && (
+          {(badges.length > 0 || restaurant.co2SavedKg > 0) && (
             <ul className="mt-5 flex flex-wrap gap-2">
-              {Badge && (
-                <li>
-                  <Badge />
-                </li>
-              )}
+              {badges.map((badge) => {
+                const Badge = badgeComponents[badge];
+                return (
+                  <li key={badge}>
+                    <Badge />
+                  </li>
+                );
+              })}
               {restaurant.co2SavedKg > 0 && (
                 <li>
                   <Co2SavedBadge kg={restaurant.co2SavedKg} />

@@ -62,7 +62,7 @@ export function sortAndFilter(
   }
 
   if (filters?.includes(ECO_SEAL_FILTER)) {
-    result = result.filter((item) => item.sustainabilityBadge !== null);
+    result = result.filter((item) => item.sustainabilityBadges.length > 0);
   } else if (filters?.length && !filters.includes(ALL_FILTER)) {
     result = result.filter((item) => filters.includes(item.cuisine));
   }

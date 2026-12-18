@@ -7,7 +7,7 @@ import {
   dashboardButton,
   fieldControlClasses,
 } from "@/shared/ui/dashboard";
-import { isHttpUrl } from "../lib/validation";
+import { isHttpUrl, loadsAsImage, notAnImageError } from "../lib/validation";
 import type { DishOptions, DishValues, PortalDish } from "../types";
 
 type DishFormDialogProps = {
@@ -44,22 +44,38 @@ export function DishFormDialog({
   );
   const [imageUrl, setImageUrl] = useState(dish?.imageUrl ?? "");
   const [errors, setErrors] = useState<Errors>({});
+  const [checkingImage, setCheckingImage] = useState(false);
+  const busy = saving || checkingImage;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (busy) return;
+
     const nextErrors: Errors = {};
     if (!name.trim()) nextErrors.name = "Ingresá el nombre del platillo";
     else if (name.trim().length > NAME_MAX)
       nextErrors.name = `Usá ${NAME_MAX} caracteres o menos`;
+
     if (!price || !(Number(price) > 0))
       nextErrors.price = "Ingresá un precio mayor a 0";
+
     if (!categoryId) nextErrors.category = "Elegí una categoría";
     if (!packagingTypeId) nextErrors.packaging = "Elegí el tipo de envase";
     if (imageUrl.trim() && !isHttpUrl(imageUrl.trim()))
       nextErrors.imageUrl = "Ingresá una URL que empiece con https://";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+
+    const url = imageUrl.trim();
+    if (url && url !== dish?.imageUrl) {
+      setCheckingImage(true);
+      const isImage = await loadsAsImage(url);
+      setCheckingImage(false);
+      if (!isImage) {
+        setErrors({ imageUrl: notAnImageError });
+        return;
+      }
+    }
 
     onSave({
       name: name.trim(),
@@ -108,9 +124,9 @@ export function DishFormDialog({
             type="submit"
             form={formId}
             className={dashboardButton.primary}
-            disabled={saving}
+            disabled={busy}
           >
-            {saving
+            {busy
               ? "Guardando…"
               : dish
                 ? "Guardar cambios"
@@ -225,7 +241,7 @@ export function DishFormDialog({
             label="Foto (URL)"
             htmlFor={ids.imageUrl}
             error={errors.imageUrl}
-            hint="Opcional. Se muestra en el menú."
+            hint="Opcional. Pegá la dirección de la imagen (termina en .jpg, .png…), no la de la página donde está. Se muestra en el menú."
           >
             <input
               id={ids.imageUrl}

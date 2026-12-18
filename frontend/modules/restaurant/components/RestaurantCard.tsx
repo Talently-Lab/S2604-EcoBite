@@ -5,7 +5,8 @@ import { hoursOn, isScheduleOpen } from "@/shared/lib/openingHours";
 import type { Restaurant } from "@/shared/types/restaurant";
 import { Co2PhotoBadge, restaurantCardInteractive } from "@/shared/ui/restaurantCardParts";
 import { IconArrowRight, IconClock } from "@/shared/ui/icons";
-import { sustainabilityBadges } from "./SustainabilityBadges";
+import { RestaurantPhoto } from "@/shared/ui/RestaurantPhoto";
+import { badgeComponents } from "./SustainabilityBadges";
 
 function openingLabel(restaurant: Restaurant, isOpen: boolean) {
   const hours = hoursOn(restaurant.schedule, new Date());
@@ -16,34 +17,21 @@ function openingLabel(restaurant: Restaurant, isOpen: boolean) {
 }
 
 export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
-  const { id, imageUrl, name, cuisine, co2SavedKg, sustainabilityBadge } =
+  const { id, imageUrl, name, cuisine, co2SavedKg, sustainabilityBadges } =
     restaurant;
-  const hasImage = Boolean(imageUrl);
   const isOpen = isScheduleOpen(restaurant.schedule);
-  const SustainabilityBadge = sustainabilityBadge
-    ? sustainabilityBadges[sustainabilityBadge]
-    : null;
 
   return (
     <article
       className={`${restaurantCardInteractive} relative has-focus-visible:shadow-focus`}
     >
       <div className="relative aspect-4/3 overflow-hidden bg-sage">
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 grid place-items-center bg-cover bg-center transition-transform duration-500 group-hover:scale-105 ${isOpen ? "" : "opacity-70 saturate-50"}`}
-          style={{
-            backgroundImage: hasImage
-              ? `url('${imageUrl}')`
-              : "linear-gradient(135deg, var(--color-eco-100), var(--color-olive-cream))",
-          }}
-        >
-          {!hasImage && (
-            <span className="font-display text-[56px] leading-none font-bold text-eco-700">
-              {name.charAt(0)}
-            </span>
-          )}
-        </div>
+        <RestaurantPhoto
+          key={imageUrl}
+          name={name}
+          imageUrl={imageUrl}
+          className={`absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105 ${isOpen ? "" : "opacity-70 saturate-50"}`}
+        />
         {co2SavedKg > 0 && (
           <Co2PhotoBadge>{formatKg(co2SavedKg)} kg de CO₂ ahorrados</Co2PhotoBadge>
         )}
@@ -78,10 +66,17 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
           {openingLabel(restaurant, isOpen)}
         </p>
 
-        {SustainabilityBadge && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <SustainabilityBadge />
-          </div>
+        {sustainabilityBadges.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {sustainabilityBadges.map((badge) => {
+              const Badge = badgeComponents[badge];
+              return (
+                <li key={badge}>
+                  <Badge />
+                </li>
+              );
+            })}
+          </ul>
         )}
 
       </div>
